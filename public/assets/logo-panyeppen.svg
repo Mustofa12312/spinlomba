@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="emeraldRing" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#emeraldRing)" stroke="url(#goldAccent)" stroke-width="4"/>
+  <circle cx="64" cy="64" r="51" stroke="#A7F3D0" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <!-- Islamic Rub el Hizb geometric star -->
+  <rect x="33" y="33" width="62" height="62" rx="4" stroke="url(#goldAccent)" stroke-width="2.5" fill="#064E3B" fill-opacity="0.55"/>
+  <rect x="33" y="33" width="62" height="62" rx="4" transform="rotate(45 64 64)" stroke="url(#goldAccent)" stroke-width="2.5" fill="#064E3B" fill-opacity="0.55"/>
+  <circle cx="64" cy="64" r="26" fill="#022C22" stroke="url(#goldAccent)" stroke-width="2"/>
+  <!-- Open Kitab symbol -->
+  <path d="M46 53 C52 49.5 59 50.5 64 55 C69 50.5 76 49.5 82 53 V75 C76 72 69 73 64 77 C59 73 52 72 46 75 Z" fill="#ECFDF5" stroke="#FCD34D" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M64 55 V77" stroke="#065F46" stroke-width="2"/>
+  <path d="M51 58 H59 M51 64 H59 M69 58 H77 M69 64 H77" stroke="#059669" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- 2 Abad crest marker -->
+  <path d="M64 13 L67 20 L64 23 L61 20 Z" fill="#FCD34D"/>
+  <circle cx="64" cy="95" r="2.5" fill="#FCD34D"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bgGrad)"/>
+  <circle cx="32" cy="32" r="22" stroke="url(#goldGrad)" stroke-width="2.5"/>
+  <path d="M32 10 L37.5 18.5 L47.5 16.5 L45.5 26.5 L54 32 L45.5 37.5 L47.5 47.5 L37.5 45.5 L32 54 L26.5 45.5 L16.5 47.5 L18.5 37.5 L10 32 L18.5 26.5 L16.5 16.5 L26.5 18.5 Z" stroke="url(#goldGrad)" stroke-width="1.75" fill="#022C22" fill-opacity="0.65"/>
+  <path d="M22 26.5 C25.5 24.5 29.5 25 32 27.5 C34.5 25 38.5 24.5 42 26.5 V39.5 C38.5 37.8 34.5 38.3 32 40.5 C29.5 38.3 25.5 37.8 22 39.5 Z" fill="#ECFDF5" stroke="#FCD34D" stroke-width="1.5" stroke-linejoin="round"/>
+  <line x1="32" y1="27.5" x2="32" y2="40.5" stroke="#065F46" stroke-width="1.5"/>
+  <circle cx="32" cy="10" r="2.8" fill="#FCD34D"/>
+</svg>
