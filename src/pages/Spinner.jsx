@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertCircle,
   Award,
@@ -9,11 +10,13 @@ import {
   Maximize2,
   Minimize2,
   Play,
+  RotateCcw,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { useCategories } from '../hooks/useCategories.js';
 import { useSpinner } from '../hooks/useSpinner.js';
+import { getDrawResultsWithDetails } from '../services/drawService.js';
 import { formatDateTime } from '../utils/date.js';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
@@ -22,12 +25,15 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import SpinWheel from '../components/spinner/SpinWheel.jsx';
 import WinnerResultModal from '../components/spinner/WinnerResultModal.jsx';
 import CandidateListPanel from '../components/spinner/CandidateListPanel.jsx';
+import ResetResultsModal from '../components/results/ResetResultsModal.jsx';
 
 export default function Spinner() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings, setActiveCategoryLabel, focusMode, setFocusMode } = useOutletContext();
   const { categories, loading: loadingCategories } = useCategories();
+  const allActiveDrawResults = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []) || [];
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   const spinner = useSpinner(categories, settings);
   const {
@@ -240,6 +246,13 @@ export default function Spinner() {
                   <Button variant="secondary" onClick={() => navigate('/reports')}>
                     Buka Laporan & Export Excel
                   </Button>
+                  <Button
+                    variant="danger"
+                    icon={RotateCcw}
+                    onClick={() => setResetModalOpen(true)}
+                  >
+                    Reset Hasil Kategori
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -297,7 +310,20 @@ export default function Spinner() {
                       </p>
                     </div>
                   </div>
-                  <Badge tone="gold">{spinner.lastResultToShow.categoryCode}</Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge tone="gold">{spinner.lastResultToShow.categoryCode}</Badge>
+                    {!spinner.isComplete && !spinner.isSpinning && (
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        icon={RotateCcw}
+                        onClick={() => setResetModalOpen(true)}
+                        title="Reset hasil pengundian pada kategori ini"
+                      >
+                        Reset
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -325,6 +351,14 @@ export default function Spinner() {
             spinner.startSpin();
           }
         }}
+      />
+
+      <ResetResultsModal
+        isOpen={resetModalOpen}
+        onClose={() => setResetModalOpen(false)}
+        categories={categories}
+        results={allActiveDrawResults}
+        defaultCategoryId={spinner.selectedCategoryId || 'ALL'}
       />
     </div>
   );

@@ -286,6 +286,20 @@ export function useSpinner(categories = [], settings = {}) {
 
   const displayedCandidates = wheelSnapshot || pendingParticipants;
 
+  // Bersihkan tampilan hasil terakhir apabila hasil kategori baru saja direset ke 0
+  useEffect(() => {
+    if (
+      drawnParticipants !== undefined &&
+      drawnParticipants.length === 0 &&
+      latestSpinResult !== null &&
+      phase !== 'spinning'
+    ) {
+      setLatestSpinResult(null);
+      setShowWinnerModal(false);
+      setPhase('idle');
+    }
+  }, [drawnParticipants, latestSpinResult, phase]);
+
   const lastResultToShow = useMemo(() => {
     if (latestSpinResult) return latestSpinResult;
     if (latestSavedFromDb) {

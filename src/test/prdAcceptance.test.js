@@ -19,6 +19,7 @@ import {
   getDrawHistory,
   getDrawResultsWithDetails,
   previewCorrectionImpact,
+  resetDrawResults,
 } from '../services/drawService.js';
 import {
   autoDetectColumnMapping,
@@ -530,5 +531,50 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
     expect(await verifyAppPin('0000')).toBe(false);
     await disableAppPin();
     expect(await verifyAppPin('anything')).toBe(true);
+  });
+
+  it('Reset Hasil Pengundian per kategori maupun seluruh kategori mengembalikan status PENDING dan mencatat histori serta audit log', async () => {
+    const catA = await createCategory({ code: 'RA', name: 'Reset A' });
+    const catB = await createCategory({ code: 'RB', name: 'Reset B' });
+
+    await createParticipant({ name: 'A1', institution: 'PP. A', categoryId: catA.id });
+    await createParticipant({ name: 'A2', institution: 'PP. A', categoryId: catA.id });
+    await createParticipant({ name: 'B1', institution: 'PP. B', categoryId: catB.id });
+
+    await drawParticipant(catA.id);
+    await drawParticipant(catA.id);
+    await drawParticipant(catB.id);
+
+    // Reset tanpa alasan harus ditolak
+    await expect(
+      resetDrawResults({ categoryId: catA.id, reason: '' })
+    ).rejects.toThrow(/alasan reset wajib/i);
+
+    // Reset khusus kategori A saja tidak boleh menyentuh kategori B
+    const resetARes = await resetDrawResults({
+      categoryId: catA.id,
+      reason: 'Ulangi pengundian simulasi kategori A',
+    });
+    expect(resetARes.resetCount).toBe(2);
+    expect(await db.drawResults.where('categoryId').equals(catA.id).count()).toBe(0);
+    expect(await db.drawResults.where('categoryId').equals(catB.id).count()).toBe(1);
+
+    const catAParticipants = await db.participants.where('categoryId').equals(catA.id).toArray();
+    expect(catAParticipants.every((p) => p.status === PARTICIPANT_STATUS.PENDING)).toBe(true);
+
+    // Spin ulang kategori A harus dimulai kembali dari nomor 1
+    const respinA = await drawParticipant(catA.id);
+    expect(respinA.drawResult.sequenceNumber).toBe(1);
+
+    // Reset seluruh kategori
+    const resetAllRes = await resetDrawResults({
+      categoryId: 'ALL',
+      reason: 'Reset penuh sebelum acara resmi dimulai',
+    });
+    expect(resetAllRes.resetCount).toBe(2);
+    expect(await db.drawResults.count()).toBe(0);
+
+    const history = await getDrawHistory('ALL');
+    expect(history.filter((h) => h.correctionType === 'RESET_RESULTS')).toHaveLength(4);
   });
 });

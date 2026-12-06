@@ -138,4 +138,34 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
       expect(screen.getByText('Musabaqoh Qiroatul Kitab')).toBeInTheDocument();
     });
   });
+
+  it('Alur UI Reset Hasil: mengklik tombol Reset Hasil di halaman Hasil Pengundian memulihkan kandidat ke PENDING', async () => {
+    const cat = await createCategory({ code: 'MQK', name: 'Qiroatul Kitab' });
+    await createParticipant({
+      name: 'Santri Reset',
+      institution: 'PP. Panyeppen',
+      categoryId: cat.id,
+    });
+    await drawParticipant(cat.id);
+
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/results');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Santri Reset')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Reset Hasil/i }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Alasan Reset/i), 'Simulasi selesai sebelum acara');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.type(within(dialog).getByPlaceholderText('RESET'), 'RESET');
+    await user.click(within(dialog).getByRole('button', { name: /Reset 1 Hasil Pengundian/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Belum Ada Hasil Pengundian/i)).toBeInTheDocument();
+      expect(screen.getByText(/Riwayat Koreksi & Pembatalan \(1\)/i)).toBeInTheDocument();
+    });
+  });
 });
