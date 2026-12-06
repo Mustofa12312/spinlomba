@@ -1,0 +1,269 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { WHEEL_PALETTE } from '../../utils/constants.js';
+
+class WheelErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError?.();
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full max-w-[420px] aspect-square rounded-full border-4 border-emerald-700 bg-emerald-50 flex items-center justify-center p-6 text-center">
+          <p className="text-sm font-medium text-emerald-900">
+            Tampilan roda Spinner dialihkan ke mode pemulihan hasil.
+          </p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function polarToCartesian(cx, cy, r, angleDeg) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function buildWedgePath(cx, cy, r, startAngle, endAngle) {
+  const start = polarToCartesian(cx, cy, r, endAngle);
+  const end = polarToCartesian(cx, cy, r, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+  return [
+    'M',
+    cx,
+    cy,
+    'L',
+    start.x,
+    start.y,
+    'A',
+    r,
+    r,
+    0,
+    largeArcFlag,
+    0,
+    end.x,
+    end.y,
+    'Z',
+  ].join(' ');
+}
+
+function truncateLabel(name, maxLen) {
+  if (!name) return '';
+  if (name.length <= maxLen) return name;
+  return `${name.slice(0, Math.max(4, maxLen - 1))}…`;
+}
+
+export default function SpinWheel({
+  candidates = [],
+  rotationDeg = 0,
+  spinDurationMs = 4500,
+  isSpinning = false,
+  logoSrc = '/assets/logo-panyeppen.svg',
+  onAnimationComplete,
+  onAnimationFailure,
+}) {
+  const cx = 250;
+  const cy = 250;
+  const outerRadius = 216;
+  const count = candidates.length;
+
+  const fontSize =
+    count <= 6
+      ? 14
+      : count <= 12
+        ? 12
+        : count <= 24
+          ? 10
+          : count <= 40
+            ? 8
+            : count <= 64
+              ? 6.5
+              : 5;
+
+  const maxLabelChars = count <= 8 ? 20 : count <= 20 ? 16 : count <= 40 ? 13 : 10;
+
+  // Titik ornamen di bingkai roda
+  const rimDots = Array.from({ length: 24 }, (_, idx) => {
+    const pos = polarToCartesian(cx, cy, 234, idx * 15);
+    return { idx, ...pos };
+  });
+
+  return (
+    <WheelErrorBoundary onError={onAnimationFailure}>
+      <div className="relative w-full max-w-[450px] aspect-square mx-auto select-none flex items-center justify-center">
+        {/* Pointer Statis di Puncak (Posisi 12 Jam) */}
+        <div
+          className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 drop-shadow-lg pointer-events-none"
+          aria-hidden="true"
+        >
+          <svg width="42" height="48" viewBox="0 0 42 48" fill="none">
+            <defs>
+              <linearGradient id="pointerGold" x1="21" y1="0" x2="21" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#FDE68A" />
+                <stop offset="55%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#B45309" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M21 46 L5 12 C3.5 8 6.5 3 11 3 H31 C35.5 3 38.5 8 37 12 Z"
+              fill="url(#pointerGold)"
+              stroke="#022C22"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <circle cx="21" cy="14" r="4.5" fill="#022C22" stroke="#FEF3C7" strokeWidth="1.5" />
+          </svg>
+        </div>
+
+        {/* Bingkai Luar Statis */}
+        <svg viewBox="0 0 500 500" className="w-full h-full drop-shadow-xl">
+          <defs>
+            <linearGradient id="bezelGrad" x1="0" y1="0" x2="500" y2="500" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#065F46" />
+              <stop offset="50%" stopColor="#022C22" />
+              <stop offset="100%" stopColor="#064E3B" />
+            </linearGradient>
+            <linearGradient id="goldTrim" x1="0" y1="0" x2="500" y2="500" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FDE68A" />
+              <stop offset="50%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#B45309" />
+            </linearGradient>
+          </defs>
+          <circle cx={cx} cy={cy} r="245" fill="url(#bezelGrad)" stroke="url(#goldTrim)" strokeWidth="6" />
+          <circle cx={cx} cy={cy} r="222" fill="#022C22" stroke="#F59E0B" strokeOpacity="0.4" strokeWidth="2" />
+          {rimDots.map((dot) => (
+            <circle
+              key={dot.idx}
+              cx={dot.x}
+              cy={dot.y}
+              r={dot.idx % 2 === 0 ? 3.5 : 2.2}
+              fill={dot.idx % 2 === 0 ? '#FCD34D' : '#6EE7B7'}
+              fillOpacity={0.85}
+            />
+          ))}
+        </svg>
+
+        {/* Roda Berputar */}
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          animate={{ rotate: rotationDeg }}
+          transition={
+            isSpinning
+              ? {
+                  duration: spinDurationMs / 1000,
+                  ease: [0.12, 0.86, 0.2, 1],
+                }
+              : { duration: 0 }
+          }
+          onAnimationComplete={onAnimationComplete}
+        >
+          <svg viewBox="0 0 500 500" className="w-full h-full">
+            {count === 0 ? (
+              <g>
+                <circle cx={cx} cy={cy} r={outerRadius} fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="2" />
+                <text
+                  x={cx}
+                  y={cy - 48}
+                  textAnchor="middle"
+                  fill="#64748B"
+                  fontSize="15"
+                  fontWeight="600"
+                >
+                  Belum Ada Kandidat
+                </text>
+              </g>
+            ) : count === 1 ? (
+              <g>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={outerRadius}
+                  fill={WHEEL_PALETTE[0].bg}
+                  stroke="#FDE68A"
+                  strokeWidth="3"
+                />
+                <text
+                  x={cx}
+                  y={cy - 105}
+                  textAnchor="middle"
+                  fill={WHEEL_PALETTE[0].text}
+                  fontSize="18"
+                  fontWeight="700"
+                >
+                  {truncateLabel(candidates[0].name, 26)}
+                </text>
+                <text
+                  x={cx}
+                  y={cy - 80}
+                  textAnchor="middle"
+                  fill="#FDE68A"
+                  fontSize="12"
+                  fontWeight="500"
+                >
+                  {truncateLabel(candidates[0].institution || 'Kandidat Tunggal', 30)}
+                </text>
+              </g>
+            ) : (
+              candidates.map((candidate, idx) => {
+                const sliceAngle = 360 / count;
+                const startDeg = idx * sliceAngle;
+                const endDeg = (idx + 1) * sliceAngle;
+                const midDeg = startDeg + sliceAngle / 2;
+                const palette = WHEEL_PALETTE[idx % WHEEL_PALETTE.length];
+
+                return (
+                  <g key={candidate.id}>
+                    <path
+                      d={buildWedgePath(cx, cy, outerRadius, startDeg, endDeg)}
+                      fill={palette.bg}
+                      stroke="#FFFFFF"
+                      strokeOpacity="0.65"
+                      strokeWidth={count > 40 ? '0.75' : '1.5'}
+                    />
+                    {count <= 90 && (
+                      <text
+                        x={cx + outerRadius - 14}
+                        y={cy}
+                        fill={palette.text}
+                        fontSize={fontSize}
+                        fontWeight="700"
+                        textAnchor="end"
+                        dominantBaseline="central"
+                        transform={`rotate(${midDeg - 90} ${cx} ${cy})`}
+                      >
+                        {truncateLabel(candidate.name, maxLabelChars)}
+                      </text>
+                    )}
+                  </g>
+                );
+              })
+            )}
+          </svg>
+        </motion.div>
+
+        {/* Medali Tengah Roda */}
+        <div className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-emerald-900 to-emerald-950 border-4 border-gold-400 shadow-lg flex items-center justify-center z-10 pointer-events-none">
+          <img
+            src={logoSrc || '/assets/logo-panyeppen.svg'}
+            alt="Panyeppen"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain"
+          />
+        </div>
+      </div>
+    </WheelErrorBoundary>
+  );
+}
