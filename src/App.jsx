@@ -45,7 +45,7 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F6F8F7] text-emerald-900 gap-3">
         <div className="w-10 h-10 border-4 border-emerald-200 border-t-emerald-700 rounded-full animate-spin" />
-        <p className="text-sm font-semibold">Mempersiapkan database lokal Panyeppen Spin...</p>
+        <p className="text-sm font-semibold">Mempersiapkan database lokal Panyeppen...</p>
       </div>
     );
   }

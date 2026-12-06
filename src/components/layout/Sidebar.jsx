@@ -36,7 +36,7 @@ export default function Sidebar({ settings, isOpen, onClose }) {
           />
           <div className="min-w-0">
             <div className="font-bold text-base tracking-tight text-white truncate">
-              Panyeppen Spin
+              Panyeppen
             </div>
             <div className="text-[11px] font-medium text-gold-300 truncate">
               2 Abad Panyeppen
@@ -62,19 +62,17 @@ export default function Sidebar({ settings, isOpen, onClose }) {
             end={end}
             onClick={onClose}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                isActive
-                  ? 'bg-gradient-to-r from-emerald-800 to-emerald-700/90 text-white shadow-sm border border-gold-400/30'
-                  : 'text-emerald-200/85 hover:text-white hover:bg-emerald-900/70'
+              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${isActive
+                ? 'bg-gradient-to-r from-emerald-800 to-emerald-700/90 text-white shadow-sm border border-gold-400/30'
+                : 'text-emerald-200/85 hover:text-white hover:bg-emerald-900/70'
               }`
             }
           >
             {({ isActive }) => (
               <>
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-gold-300' : 'text-emerald-400'
-                  }`}
+                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-gold-300' : 'text-emerald-400'
+                    }`}
                 />
                 <span className="truncate">{label}</span>
               </>

@@ -97,12 +97,12 @@ export const DEFAULT_SETTINGS = {
 export const WHEEL_PALETTE = [
   { bg: '#065F46', text: '#FFFFFF', border: '#A7F3D0' },
   { bg: '#F59E0B', text: '#022C22', border: '#FEF3C7' },
-  { bg: '#047857', text: '#FFFFFF', border: '#D1FAE5' },
   { bg: '#ECFDF5', text: '#064E3B', border: '#059669' },
   { bg: '#0D9488', text: '#FFFFFF', border: '#CCFBF1' },
   { bg: '#D97706', text: '#FFFFFF', border: '#FDE68A' },
-  { bg: '#064E3B', text: '#FDE68A', border: '#10B981' },
+  { bg: '#047857', text: '#FFFFFF', border: '#D1FAE5' },
   { bg: '#FEF3C7', text: '#78350F', border: '#D97706' },
+  { bg: '#064E3B', text: '#FDE68A', border: '#10B981' },
 ];
 
 export const EXCEL_TEMPLATE_HEADERS = [
