@@ -14,21 +14,31 @@
 
 /* Preferensi Tema */
 [data-theme='emerald-classic'] {
-  --surface-bg: #f8fafc;
+  background-color: #f8fafc;
+}
+
+[data-theme='emerald-classic'] aside {
+  background-color: #064e3b;
 }
 
 [data-theme='high-contrast'] {
-  --surface-bg: #ffffff;
-}
-
-[data-theme='high-contrast'] body {
   background-color: #ffffff;
   color: #020617;
 }
 
 [data-theme='high-contrast'] .card-surface {
   border-color: #065f46;
-  border-width: 1.5px;
+  border-width: 2px;
+  box-shadow: 0 4px 14px rgba(2, 44, 34, 0.12);
+}
+
+[data-theme='high-contrast'] thead {
+  background-color: #ecfdf5;
+  color: #022c22;
+}
+
+[data-theme='high-contrast'] .text-slate-500 {
+  color: #334155;
 }
 
 /* Custom Scrollbar */

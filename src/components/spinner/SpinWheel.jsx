@@ -223,7 +223,19 @@ export default function SpinWheel({
                 const startDeg = idx * sliceAngle;
                 const endDeg = (idx + 1) * sliceAngle;
                 const midDeg = startDeg + sliceAngle / 2;
-                const palette = WHEEL_PALETTE[idx % WHEEL_PALETTE.length];
+
+                // Hindari warna irisan terakhir sama persis dengan irisan pertama
+                let paletteIdx = idx % WHEEL_PALETTE.length;
+                if (count > 2 && idx === count - 1 && paletteIdx === 0) {
+                  paletteIdx = 2;
+                }
+                const palette = WHEEL_PALETTE[paletteIdx];
+
+                // Balik orientasi teks pada separuh kiri roda agar selalu terbaca tegak
+                const isLeftHalf = midDeg > 180 && midDeg < 360;
+                const textX = isLeftHalf ? cx - outerRadius + 14 : cx + outerRadius - 14;
+                const textAnchor = isLeftHalf ? 'start' : 'end';
+                const textRotate = isLeftHalf ? midDeg + 90 : midDeg - 90;
 
                 return (
                   <g key={candidate.id}>
@@ -236,14 +248,14 @@ export default function SpinWheel({
                     />
                     {count <= 90 && (
                       <text
-                        x={cx + outerRadius - 14}
+                        x={textX}
                         y={cy}
                         fill={palette.text}
                         fontSize={fontSize}
                         fontWeight="700"
-                        textAnchor="end"
+                        textAnchor={textAnchor}
                         dominantBaseline="central"
-                        transform={`rotate(${midDeg - 90} ${cx} ${cy})`}
+                        transform={`rotate(${textRotate} ${cx} ${cy})`}
                       >
                         {truncateLabel(candidate.name, maxLabelChars)}
                       </text>

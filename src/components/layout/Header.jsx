@@ -1,6 +1,5 @@
 import React from 'react';
 import { Database, Lock, Menu, UserCheck } from 'lucide-react';
-import { APP_NAME } from '../../utils/constants.js';
 
 export default function Header({ settings, onOpenMenu, onLockApp, activeCategoryLabel }) {
   return (
@@ -19,7 +18,7 @@ export default function Header({ settings, onOpenMenu, onLockApp, activeCategory
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                {APP_NAME}
+                Panyeppen
               </span>
               <span className="hidden sm:inline-block text-slate-300">·</span>
               <span className="hidden sm:inline-block text-xs font-medium text-emerald-700 truncate">

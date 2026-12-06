@@ -55,9 +55,9 @@ export default function App() {
   return (
     <Router>
       <Toaster
-        position="top-right"
+        position="bottom-right"
         toastOptions={{
-          duration: 3800,
+          duration: 2800,
           style: {
             borderRadius: '12px',
             fontSize: '13px',
