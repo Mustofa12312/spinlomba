@@ -62,6 +62,8 @@ export default function App() {
             borderRadius: '12px',
             fontSize: '13px',
             fontWeight: 500,
+            maxWidth: 'min(420px, calc(100vw - 32px))',
+            wordBreak: 'break-word',
           },
         }}
       />
