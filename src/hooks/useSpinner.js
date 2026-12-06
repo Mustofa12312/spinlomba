@@ -22,6 +22,7 @@ export function useSpinner(categories = [], settings = {}) {
   const [errorMessage, setErrorMessage] = useState(null);
   const [rotationDeg, setRotationDeg] = useState(0);
   const [wheelSnapshot, setWheelSnapshot] = useState(null);
+  const [spinFreezeSnapshot, setSpinFreezeSnapshot] = useState(null);
   const [latestSpinResult, setLatestSpinResult] = useState(null);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
 
@@ -123,6 +124,7 @@ export function useSpinner(categories = [], settings = {}) {
       const committed = committedResultRef.current;
       committedResultRef.current = null;
       setWheelSnapshot(null);
+      setSpinFreezeSnapshot(null);
 
       if (committed) {
         setLatestSpinResult({
@@ -199,8 +201,13 @@ export function useSpinner(categories = [], settings = {}) {
     setErrorMessage(null);
     setShowWinnerModal(false);
 
-    // Bekukan daftar kandidat di roda sebelum transaksi DB agar tampilan tidak meloncat saat animasi
+    // Bekukan seluruh tampilan kandidat & hasil selama animasi berputar agar tidak membocorkan pemenang sebelum roda berhenti
     const snapshot = [...pendingParticipants];
+    setSpinFreezeSnapshot({
+      pending: snapshot,
+      drawn: [...(drawnParticipants || [])],
+      nextSequence: activeCategory?.nextSequenceNumber || ((drawnParticipants || []).length + 1),
+    });
     setWheelSnapshot(snapshot);
     setPhase('spinning');
 
@@ -210,6 +217,7 @@ export function useSpinner(categories = [], settings = {}) {
     } catch (err) {
       clearTimers();
       setWheelSnapshot(null);
+      setSpinFreezeSnapshot(null);
       setPhase('error');
       const msg = err?.message || 'Terjadi kesalahan saat menyimpan hasil pengundian.';
       setErrorMessage(msg);
@@ -221,6 +229,7 @@ export function useSpinner(categories = [], settings = {}) {
     if (!txResult || txResult.status === 'NO_CANDIDATES') {
       clearTimers();
       setWheelSnapshot(null);
+      setSpinFreezeSnapshot(null);
       setPhase('idle');
       toast('Semua peserta pada kategori ini telah diundi.');
       return;
@@ -259,7 +268,9 @@ export function useSpinner(categories = [], settings = {}) {
       }
     }, durationMs + 450);
   }, [
+    activeCategory?.nextSequenceNumber,
     clearTimers,
+    drawnParticipants,
     finalizeSpinDisplay,
     pendingParticipants,
     phase,
@@ -280,11 +291,24 @@ export function useSpinner(categories = [], settings = {}) {
       finalizeSpinDisplay({ fromFallbackError: true });
     } else {
       setWheelSnapshot(null);
+      setSpinFreezeSnapshot(null);
       setPhase('idle');
     }
   }, [finalizeSpinDisplay]);
 
   const displayedCandidates = wheelSnapshot || pendingParticipants;
+  const visiblePendingParticipants =
+    phase === 'spinning' && spinFreezeSnapshot
+      ? spinFreezeSnapshot.pending
+      : pendingParticipants;
+  const visibleDrawnParticipants =
+    phase === 'spinning' && spinFreezeSnapshot
+      ? spinFreezeSnapshot.drawn
+      : drawnParticipants || [];
+  const visibleNextSequence =
+    phase === 'spinning' && spinFreezeSnapshot
+      ? spinFreezeSnapshot.nextSequence
+      : activeCategory?.nextSequenceNumber || 1;
 
   // Bersihkan tampilan hasil terakhir apabila hasil kategori baru saja direset ke 0
   useEffect(() => {
@@ -301,6 +325,8 @@ export function useSpinner(categories = [], settings = {}) {
   }, [drawnParticipants, latestSpinResult, phase]);
 
   const lastResultToShow = useMemo(() => {
+    // Jangan tampilkan hasil sebelum roda spin benar-benar berhenti
+    if (phase === 'spinning') return null;
     if (latestSpinResult) return latestSpinResult;
     if (latestSavedFromDb) {
       return {
@@ -315,7 +341,7 @@ export function useSpinner(categories = [], settings = {}) {
       };
     }
     return null;
-  }, [latestSavedFromDb, latestSpinResult]);
+  }, [latestSavedFromDb, latestSpinResult, phase]);
 
   const isComplete =
     Boolean(activeCategory) &&
@@ -327,8 +353,9 @@ export function useSpinner(categories = [], settings = {}) {
     selectedCategoryId,
     setSelectedCategoryId,
     activeCategory,
-    pendingParticipants,
-    drawnParticipants: drawnParticipants || [],
+    pendingParticipants: visiblePendingParticipants,
+    drawnParticipants: visibleDrawnParticipants,
+    visibleNextSequence,
     displayedCandidates,
     phase,
     isSpinning: phase === 'spinning',

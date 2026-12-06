@@ -131,7 +131,7 @@ export default function Spinner() {
               <Badge tone={spinner.isComplete ? 'emerald' : 'slate'}>
                 {spinner.isComplete
                   ? 'Pengundian Selesai'
-                  : `Nomor Urut Berikutnya: #${activeCat.nextSequenceNumber}`}
+                  : `Nomor Urut Berikutnya: #${spinner.visibleNextSequence}`}
               </Badge>
             )}
           </div>
@@ -155,11 +155,17 @@ export default function Spinner() {
               onChange={handleCategoryChange}
               className="w-full px-3.5 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-600 disabled:bg-slate-100 disabled:cursor-not-allowed"
             >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} — {c.name} ({c.pendingCount} tersisa)
-                </option>
-              ))}
+              {categories.map((c) => {
+                const countToShow =
+                  spinner.isSpinning && c.id === spinner.selectedCategoryId
+                    ? spinner.pendingParticipants.length
+                    : c.pendingCount;
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.name} ({countToShow} tersisa)
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -282,15 +288,15 @@ export default function Spinner() {
                   </Button>
                   <p className="text-xs text-slate-500 text-center">
                     {spinner.isSpinning
-                      ? 'Hasil telah dikunci dalam transaksi database. Menunggu roda berhenti...'
-                      : `Klik MULAI SPIN (atau tekan Spasi) untuk mengundi Nomor Urut #${activeCat?.nextSequenceNumber}.`}
+                      ? 'Roda sedang berputar... Hasil akan ditampilkan setelah roda berhenti.'
+                      : `Klik MULAI SPIN (atau tekan Spasi) untuk mengundi Nomor Urut #${spinner.visibleNextSequence}.`}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Hasil Terakhir Tersimpan (Persisted on Refresh / Reopen) */}
-            {spinner.lastResultToShow && (
+            {/* Hasil Terakhir Tersimpan (Hanya muncul setelah spin berhenti / saat dimuat ulang) */}
+            {!spinner.isSpinning && spinner.lastResultToShow && (
               <div className="mt-6 pt-5 border-t border-slate-100">
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-800 text-white flex flex-wrap items-center justify-between gap-4 border border-gold-400/40">
                   <div className="flex items-center gap-3.5 min-w-0">
