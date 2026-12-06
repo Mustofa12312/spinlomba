@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import db from '../database/db.js';
+import { getLocalStorageInfo } from '../database/migrations.js';
 import {
   exportAndDownloadBackup,
   parseAndValidateBackupFile,
   restoreFromBackupData,
 } from '../services/backupService.js';
-import { formatDateTime } from '../utils/date.js';
+import { AUDIT_ACTIONS } from '../utils/constants.js';
+import { formatDateTime, formatRelativeTime } from '../utils/date.js';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -46,6 +48,37 @@ export default function Backup() {
     drawHistory: 0,
     auditLogs: 0,
   };
+
+  const [storageInfo, setStorageInfo] = useState({
+    supported: false,
+    usageBytes: 0,
+    quotaBytes: 0,
+  });
+
+  useEffect(() => {
+    getLocalStorageInfo().then(setStorageInfo);
+  }, [currentStats.participants, currentStats.drawResults]);
+
+  const lastBackupLog = useLiveQuery(async () => {
+    const exports = await db.auditLogs
+      .where('action')
+      .equals(AUDIT_ACTIONS.BACKUP_EXPORT)
+      .toArray();
+    if (exports.length === 0) return null;
+    return exports.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+  }, []);
+
+  const formatBytes = (bytes) => {
+    if (!bytes) return '0 KB';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  };
+
+  const storagePercent =
+    storageInfo.supported && storageInfo.quotaBytes > 0
+      ? Math.min(100, Math.round((storageInfo.usageBytes / storageInfo.quotaBytes) * 1000) / 10)
+      : 0;
 
   const [exporting, setExporting] = useState(false);
   const [parsingFile, setParsingFile] = useState(false);
@@ -134,25 +167,59 @@ export default function Backup() {
       <Card
         title="Status Database Lokal Saat Ini"
         subtitle="Seluruh tabel dicakup otomatis dalam setiap file backup JSON"
+        action={
+          lastBackupLog ? (
+            <Badge tone="emerald">
+              Backup Terakhir: {formatRelativeTime(lastBackupLog.createdAt)} (
+              {formatDateTime(lastBackupLog.createdAt, settings.dateFormat)})
+            </Badge>
+          ) : (
+            <Badge tone="amber">Belum Pernah Backup</Badge>
+          )
+        }
       >
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {[
-            { label: 'Kategori', value: currentStats.categories },
-            { label: 'Peserta', value: currentStats.participants },
-            { label: 'Hasil Aktif', value: currentStats.drawResults },
-            { label: 'Riwayat Koreksi', value: currentStats.drawHistory },
-            { label: 'Audit Log', value: currentStats.auditLogs },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center"
-            >
-              <span className="text-xs text-slate-500 block">{stat.label}</span>
-              <span className="text-2xl font-extrabold text-emerald-900 tabular-nums">
-                {stat.value}
-              </span>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {[
+              { label: 'Kategori', value: currentStats.categories },
+              { label: 'Peserta', value: currentStats.participants },
+              { label: 'Hasil Aktif', value: currentStats.drawResults },
+              { label: 'Riwayat Koreksi', value: currentStats.drawHistory },
+              { label: 'Audit Log', value: currentStats.auditLogs },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-center"
+              >
+                <span className="text-xs text-slate-500 block">{stat.label}</span>
+                <span className="text-2xl font-extrabold text-emerald-900 tabular-nums">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {storageInfo.supported && (
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-700">
+                  Pemakaian Penyimpanan Browser (IndexedDB + Cache Offline)
+                </span>
+                <span className="font-mono font-semibold text-slate-800">
+                  {formatBytes(storageInfo.usageBytes)} / {formatBytes(storageInfo.quotaBytes)} (
+                  {storagePercent}%)
+                </span>
+              </div>
+              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${
+                    storagePercent > 80 ? 'bg-red-500' : 'bg-emerald-600'
+                  }`}
+                  style={{ width: `${Math.max(1, storagePercent)}%` }}
+                />
+              </div>
             </div>
-          ))}
+          )}
         </div>
       </Card>
 

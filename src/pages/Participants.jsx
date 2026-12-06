@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { useCategories } from '../hooks/useCategories.js';
 import { useParticipants } from '../hooks/useParticipants.js';
 import {
+  bulkDeletePendingParticipants,
   createParticipant,
   deleteParticipant,
   updateParticipant,
@@ -48,6 +49,9 @@ export default function Participants() {
   const [detailParticipant, setDetailParticipant] = useState(null);
   const [deletingParticipant, setDeletingParticipant] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
@@ -74,6 +78,56 @@ export default function Participants() {
   useEffect(() => {
     setPage(1);
   }, [search, categoryFilter, statusFilter]);
+
+  // Bersihkan pilihan yang sudah tidak ada atau sudah berubah status ke DRAWN
+  useEffect(() => {
+    const pendingSet = new Set(
+      participants
+        .filter((p) => p.status === PARTICIPANT_STATUS.PENDING)
+        .map((p) => p.id)
+    );
+    setSelectedIds((prev) => prev.filter((id) => pendingSet.has(id)));
+  }, [participants]);
+
+  const pagePendingIds = useMemo(
+    () =>
+      paginated
+        .filter((p) => p.status === PARTICIPANT_STATUS.PENDING)
+        .map((p) => p.id),
+    [paginated]
+  );
+
+  const allPagePendingSelected =
+    pagePendingIds.length > 0 &&
+    pagePendingIds.every((id) => selectedIds.includes(id));
+
+  const toggleSelectOne = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllOnPage = () => {
+    if (allPagePendingSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !pagePendingIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pagePendingIds])));
+    }
+  };
+
+  const handleBulkDeleteConfirm = async () => {
+    setBulkDeleting(true);
+    try {
+      const res = await bulkDeletePendingParticipants(selectedIds);
+      toast.success(`${res.deletedCount} peserta PENDING berhasil dihapus.`);
+      setSelectedIds([]);
+      setBulkDeleteOpen(false);
+    } catch (err) {
+      toast.error(err?.message || 'Gagal menghapus peserta terpilih.');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const handleSaveParticipant = async (data, editId) => {
     if (editId) {
@@ -296,10 +350,45 @@ export default function Participants() {
             </div>
           ) : (
             <>
+              {selectedIds.length > 0 && (
+                <div className="px-4 py-2.5 bg-red-50/80 border-b border-red-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold text-red-900">
+                    {selectedIds.length} peserta berstatus PENDING dipilih
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      onClick={() => setSelectedIds([])}
+                    >
+                      Batal Pilih
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="danger"
+                      icon={Trash2}
+                      onClick={() => setBulkDeleteOpen(true)}
+                    >
+                      Hapus Terpilih ({selectedIds.length})
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
+                      <th className="px-3 py-3.5 w-10">
+                        <input
+                          type="checkbox"
+                          aria-label="Pilih semua peserta PENDING di halaman ini"
+                          checked={allPagePendingSelected}
+                          disabled={pagePendingIds.length === 0}
+                          onChange={toggleSelectAllOnPage}
+                          className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 disabled:opacity-40"
+                        />
+                      </th>
                       <th className="px-4 py-3.5 w-12">No</th>
                       <th className="px-4 py-3.5">No. Reg</th>
                       <th className="px-4 py-3.5">Nama Peserta</th>
@@ -313,8 +402,29 @@ export default function Participants() {
                     {paginated.map((p, index) => {
                       const rowNum = (safePage - 1) * PAGE_SIZE + index + 1;
                       const isDrawn = p.status === PARTICIPANT_STATUS.DRAWN;
+                      const isSelected = selectedIds.includes(p.id);
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr
+                          key={p.id}
+                          className={`hover:bg-slate-50/70 transition-colors ${
+                            isSelected ? 'bg-emerald-50/40' : ''
+                          }`}
+                        >
+                          <td className="px-3 py-3.5">
+                            <input
+                              type="checkbox"
+                              aria-label={`Pilih ${p.name}`}
+                              checked={isSelected}
+                              disabled={isDrawn}
+                              title={
+                                isDrawn
+                                  ? 'Peserta sudah diundi dan tidak bisa dihapus massal'
+                                  : `Pilih ${p.name}`
+                              }
+                              onChange={() => toggleSelectOne(p.id)}
+                              className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 disabled:opacity-35 disabled:cursor-not-allowed"
+                            />
+                          </td>
                           <td className="px-4 py-3.5 text-xs text-slate-400 tabular-nums">
                             {rowNum}
                           </td>
@@ -450,6 +560,7 @@ export default function Participants() {
         categories={categories}
         existingParticipants={participants}
         requireInstitution={settings.requireInstitution}
+        uniqueRegistrationGlobal={Boolean(settings.uniqueRegistrationGlobal)}
       />
 
       <ConfirmDialog
@@ -464,6 +575,22 @@ export default function Participants() {
             Apakah Anda yakin ingin menghapus peserta{' '}
             <strong>{deletingParticipant?.name}</strong> dari kategori{' '}
             <strong>{deletingParticipant?.categoryName}</strong>?
+          </>
+        }
+      />
+
+      <ConfirmDialog
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDeleteConfirm}
+        loading={bulkDeleting}
+        title="Hapus Massal Peserta PENDING"
+        confirmLabel={`Ya, Hapus ${selectedIds.length} Peserta`}
+        message={
+          <>
+            Anda akan menghapus <strong>{selectedIds.length} peserta</strong> berstatus{' '}
+            <strong>PENDING</strong> yang dipilih. Tindakan ini dicatat ke audit log dan tidak dapat
+            dibatalkan.
           </>
         }
       />

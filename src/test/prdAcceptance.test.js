@@ -8,6 +8,7 @@ import {
   updateCategory,
 } from '../services/categoryService.js';
 import {
+  bulkDeletePendingParticipants,
   bulkImportParticipants,
   createParticipant,
   deleteParticipant,
@@ -32,7 +33,13 @@ import {
   parseAndValidateBackupFile,
   restoreFromBackupData,
 } from '../services/backupService.js';
-import { disableAppPin, setAppPin, verifyAppPin } from '../services/settingsService.js';
+import {
+  disableAppPin,
+  setAppPin,
+  updateSettings,
+  verifyAppPin,
+  verifyRecoveryAndDisablePin,
+} from '../services/settingsService.js';
 import { secureRandomInt } from '../utils/random.js';
 import {
   APP_NAME,
@@ -576,5 +583,66 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
 
     const history = await getDrawHistory('ALL');
     expect(history.filter((h) => h.correctionType === 'RESET_RESULTS')).toHaveLength(4);
+  });
+
+  it('Hapus massal PENDING melindungi peserta DRAWN, nomor registrasi per kategori vs global, dan pemulihan PIN', async () => {
+    const cat1 = await createCategory({ code: 'K1', name: 'Kategori 1' });
+    const cat2 = await createCategory({ code: 'K2', name: 'Kategori 2' });
+
+    const p1 = await createParticipant({
+      name: 'Santri Satu',
+      institution: 'PP. A',
+      categoryId: cat1.id,
+      registrationNumber: '001',
+    });
+    const p2 = await createParticipant({
+      name: 'Santri Dua',
+      institution: 'PP. B',
+      categoryId: cat1.id,
+      registrationNumber: '002',
+    });
+    // Default uniqueRegistrationGlobal = false mengizinkan 001 dipakai pada kategori berbeda
+    const p3 = await createParticipant({
+      name: 'Santri Cabang Lain',
+      institution: 'PP. C',
+      categoryId: cat2.id,
+      registrationNumber: '001',
+    });
+
+    // Duplikat 001 dalam kategori yang sama tetap ditolak
+    await expect(
+      createParticipant({
+        name: 'Santri Duplikat',
+        institution: 'PP. D',
+        categoryId: cat1.id,
+        registrationNumber: '001',
+      })
+    ).rejects.toThrow(/sudah digunakan/i);
+
+    // Jika mode global diaktifkan, nomor registrasi lintas kategori ditolak
+    await updateSettings({ uniqueRegistrationGlobal: true });
+    await expect(
+      createParticipant({
+        name: 'Santri Global Dup',
+        institution: 'PP. E',
+        categoryId: cat2.id,
+        registrationNumber: '002',
+      })
+    ).rejects.toThrow(/sudah terdaftar/i);
+
+    // Undi cat2 agar p3 berstatus DRAWN, lalu uji bulk delete tidak menghapus p3
+    await drawParticipant(cat2.id);
+    const bulkRes = await bulkDeletePendingParticipants([p1.id, p2.id, p3.id]);
+    expect(bulkRes.deletedCount).toBe(2);
+    expect(bulkRes.blockedDrawnCount).toBe(1);
+    expect(await db.participants.get(p3.id)).toBeDefined();
+
+    // Uji Kode Pemulihan Lupa PIN
+    const pinResult = await setAppPin('4321');
+    expect(pinResult.recoveryCode).toMatch(/^PS-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(await verifyRecoveryAndDisablePin('PS-SALAH-0000')).toBe(false);
+    expect(await verifyRecoveryAndDisablePin(pinResult.recoveryCode)).toBe(true);
+    const currentSettings = await db.settings.get('app_settings');
+    expect(currentSettings.pinEnabled).toBe(false);
   });
 });

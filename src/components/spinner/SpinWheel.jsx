@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DEFAULT_LOGO_PATH, WHEEL_PALETTE } from '../../utils/constants.js';
+import { secureRandomInt } from '../../utils/random.js';
 
 class WheelErrorBoundary extends React.Component {
   constructor(props) {
@@ -80,6 +81,22 @@ export default function SpinWheel({
   const cy = 250;
   const outerRadius = 216;
   const count = candidates.length;
+  const [tickerName, setTickerName] = useState('');
+
+  // Jika kandidat > 90 sehingga label irisan disembunyikan, tampilkan ticker nama acak selama roda berputar
+  useEffect(() => {
+    if (!isSpinning || count <= 90 || count === 0) {
+      setTickerName('');
+      return undefined;
+    }
+    const updateTicker = () => {
+      const idx = secureRandomInt(count);
+      setTickerName(candidates[idx]?.name || '');
+    };
+    updateTicker();
+    const timer = setInterval(updateTicker, 90);
+    return () => clearInterval(timer);
+  }, [isSpinning, count, candidates]);
 
   const fontSize =
     count <= 6
@@ -275,6 +292,13 @@ export default function SpinWheel({
             className="w-full h-full object-contain"
           />
         </div>
+
+        {/* Rolling Ticker untuk jumlah peserta sangat besar (>90) */}
+        {isSpinning && count > 90 && tickerName && (
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-950/90 text-gold-300 border border-gold-400/70 shadow-lg text-xs sm:text-sm font-bold whitespace-nowrap max-w-[88%] truncate pointer-events-none">
+            Mengundi ({count} kandidat): {tickerName}
+          </div>
+        )}
       </div>
     </WheelErrorBoundary>
   );

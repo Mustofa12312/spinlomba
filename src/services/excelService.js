@@ -147,6 +147,7 @@ export function validateImportRows({
   categories = [],
   existingParticipants = [],
   requireInstitution = true,
+  uniqueRegistrationGlobal = false,
 }) {
   const categoryByCode = new Map();
   const categoryByName = new Map();
@@ -161,7 +162,10 @@ export function validateImportRows({
 
   for (const p of existingParticipants) {
     if (p.registrationNumber) {
-      existingByReg.set(normalizeText(p.registrationNumber).toLowerCase(), p);
+      const regMapKey = uniqueRegistrationGlobal
+        ? normalizeText(p.registrationNumber).toLowerCase()
+        : `${p.categoryId}::${normalizeText(p.registrationNumber).toLowerCase()}`;
+      existingByReg.set(regMapKey, p);
     }
     existingByIdentity.set(
       buildParticipantIdentityKey(p.name, p.institution, p.categoryId),
@@ -220,14 +224,19 @@ export function validateImportRows({
 
     // Deteksi duplikasi nomor registrasi di dalam file & DB
     if (registrationNumber) {
-      const regKey = registrationNumber.toLowerCase();
-      if (fileSeenRegs.has(regKey)) {
-        rowErrors.push(`Nomor registrasi "${registrationNumber}" duplikat dengan baris ${fileSeenRegs.get(regKey)}`);
+      const regScopeKey = uniqueRegistrationGlobal
+        ? registrationNumber.toLowerCase()
+        : `${matchedCategory ? matchedCategory.id : categoryInput.toLowerCase()}::${registrationNumber.toLowerCase()}`;
+
+      if (fileSeenRegs.has(regScopeKey)) {
+        rowErrors.push(
+          `Nomor registrasi "${registrationNumber}" duplikat dengan baris ${fileSeenRegs.get(regScopeKey)}`
+        );
       } else {
-        fileSeenRegs.set(regKey, row.excelRowNumber);
+        fileSeenRegs.set(regScopeKey, row.excelRowNumber);
       }
 
-      const dbMatch = existingByReg.get(regKey);
+      const dbMatch = existingByReg.get(regScopeKey);
       if (dbMatch) {
         rowErrors.push(
           dbMatch.status === PARTICIPANT_STATUS.DRAWN
@@ -555,4 +564,40 @@ export function exportExcelReport(options = {}) {
   const fileName = options.fileName || DEFAULT_EXPORT_FILENAME;
   XLSX.writeFile(wb, fileName);
   return { fileName, sheetNames: wb.SheetNames };
+}
+
+/**
+ * Mengekspor daftar baris Excel yang gagal validasi agar panitia mudah memperbaikinya.
+ */
+export function exportInvalidImportRows(invalidRows = [], sourceFileName = 'Import') {
+  if (!Array.isArray(invalidRows) || invalidRows.length === 0) {
+    throw new Error('Tidak ada baris gagal untuk diekspor.');
+  }
+
+  const rows = invalidRows.map((row) => ({
+    'Baris Excel': row.excelRowNumber,
+    'Nama Peserta': row.name || '',
+    'Asal Lembaga': row.institution || '',
+    Kategori: row.categoryInput || row.categoryName || '',
+    'Nomor Registrasi': row.registrationNumber || '',
+    Catatan: row.notes || '',
+    'Alasan Gagal': Array.isArray(row.errors) ? row.errors.join('; ') : '',
+  }));
+
+  const wb = XLSX.utils.book_new();
+  const ws = createSheetFromObjects(rows, [
+    'Baris Excel',
+    'Nama Peserta',
+    'Asal Lembaga',
+    'Kategori',
+    'Nomor Registrasi',
+    'Catatan',
+    'Alasan Gagal',
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Baris Gagal Impor');
+
+  const cleanBase = String(sourceFileName || 'Import').replace(/\.[^.]+$/, '');
+  const fileName = `Baris_Gagal_${cleanBase}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  return { fileName, count: rows.length };
 }

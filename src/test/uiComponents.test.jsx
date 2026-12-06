@@ -168,4 +168,63 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
       expect(screen.getByText(/Riwayat Koreksi & Pembatalan \(1\)/i)).toBeInTheDocument();
     });
   });
+
+  it('Alur UI Hapus Massal PENDING, Pemulihan Lupa PIN, dan Rute Layar Proyektor', async () => {
+    const cat = await createCategory({ code: 'UJI', name: 'Cabang Uji' });
+    await createParticipant({
+      name: 'Peserta Massal 1',
+      institution: 'PP. A',
+      categoryId: cat.id,
+    });
+    await createParticipant({
+      name: 'Peserta Massal 2',
+      institution: 'PP. B',
+      categoryId: cat.id,
+    });
+
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/participants');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Peserta Massal 1')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByLabelText(/Pilih semua peserta PENDING di halaman ini/i));
+    await user.click(screen.getByRole('button', { name: /Hapus Terpilih \(2\)/i }));
+    const confirmDialog = screen.getByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: /Ya, Hapus 2 Peserta/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Belum ada peserta terdaftar/i)).toBeInTheDocument();
+    });
+
+    // Uji rute Layar Proyektor tanpa sidebar admin
+    window.history.pushState({}, '', '/projector');
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/Layar Proyektor Siap/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Backup & Restore')).not.toBeInTheDocument();
+  });
+
+  it('Layar Kunci PIN mendukung pemulihan lupa PIN memakai Kode Pemulihan Darurat', async () => {
+    const { recoveryCode } = await setAppPin('7890');
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Akses Panitia Terkunci/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Lupa PIN\? Gunakan Kode Pemulihan/i }));
+    await user.type(screen.getByLabelText(/Masukkan Kode Pemulihan Darurat/i), recoveryCode);
+    await user.click(screen.getByRole('button', { name: /Nonaktifkan PIN & Masuk/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Akses Panitia Terkunci/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Musabaqoh Qiroatul Kitab')).toBeInTheDocument();
+    });
+  });
 });

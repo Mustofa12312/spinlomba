@@ -8,6 +8,8 @@ import { PARTICIPANT_STATUS } from '../utils/constants.js';
 import { secureRandomInt } from '../utils/random.js';
 
 const LAST_CATEGORY_STORAGE_KEY = 'panyeppen_spin_active_category_id';
+export const PROJECTOR_CHANNEL_NAME = 'panyeppen_spin_stage';
+export const PROJECTOR_STATE_STORAGE_KEY = 'panyeppen_spin_stage_state';
 
 export function useSpinner(categories = [], settings = {}) {
   const [selectedCategoryId, setSelectedCategoryIdState] = useState(() => {
@@ -348,6 +350,65 @@ export function useSpinner(categories = [], settings = {}) {
     activeCategory.totalParticipants > 0 &&
     pendingParticipants.length === 0 &&
     phase !== 'spinning';
+
+  // Sinkronkan state panggung ke Layar Proyektor (BroadcastChannel + localStorage)
+  useEffect(() => {
+    const stagePayload = {
+      type: 'STAGE_STATE',
+      updatedAt: Date.now(),
+      activeCategory: activeCategory
+        ? {
+            id: activeCategory.id,
+            code: activeCategory.code,
+            name: activeCategory.name,
+            totalParticipants: activeCategory.totalParticipants,
+          }
+        : null,
+      displayedCandidates: displayedCandidates.map((p) => ({
+        id: p.id,
+        name: p.name,
+        institution: p.institution,
+      })),
+      pendingCount: visiblePendingParticipants.length,
+      nextSequence: visibleNextSequence,
+      rotationDeg,
+      spinDurationMs: Math.max(1500, Number(settings.spinDurationMs) || 4500),
+      isSpinning: phase === 'spinning',
+      isComplete,
+      lastResultToShow,
+    };
+
+    try {
+      localStorage.setItem(PROJECTOR_STATE_STORAGE_KEY, JSON.stringify(stagePayload));
+    } catch {
+      // Abaikan jika localStorage dibatasi
+    }
+
+    let channel = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(PROJECTOR_CHANNEL_NAME);
+      channel.postMessage(stagePayload);
+      channel.onmessage = (event) => {
+        if (event.data?.type === 'REQUEST_SYNC') {
+          channel.postMessage(stagePayload);
+        }
+      };
+    }
+
+    return () => {
+      if (channel) channel.close();
+    };
+  }, [
+    activeCategory,
+    displayedCandidates,
+    isComplete,
+    lastResultToShow,
+    phase,
+    rotationDeg,
+    settings.spinDurationMs,
+    visibleNextSequence,
+    visiblePendingParticipants.length,
+  ]);
 
   return {
     selectedCategoryId,

@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Lock, RotateCcw, Save, ShieldAlert, Volume2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Copy,
+  KeyRound,
+  Lock,
+  RotateCcw,
+  Save,
+  ShieldAlert,
+  Volume2,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   disableAppPin,
@@ -28,6 +37,9 @@ export default function Settings() {
   const [spinDurationMs, setSpinDurationMs] = useState(settings.spinDurationMs);
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
   const [requireInstitution, setRequireInstitution] = useState(settings.requireInstitution);
+  const [uniqueRegistrationGlobal, setUniqueRegistrationGlobal] = useState(
+    Boolean(settings.uniqueRegistrationGlobal)
+  );
   const [dateFormat, setDateFormat] = useState(settings.dateFormat);
   const [themePreference, setThemePreference] = useState(settings.themePreference);
   const [saving, setSaving] = useState(false);
@@ -35,12 +47,13 @@ export default function Settings() {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
+  const [generatedRecoveryCode, setGeneratedRecoveryCode] = useState('');
 
   useEffect(() => {
     setActiveCategoryLabel('');
   }, [setActiveCategoryLabel]);
 
-  useEffect(() => {
+  const syncFormFromSettings = () => {
     setEventName(settings.eventName);
     setEventSubtitle(settings.eventSubtitle);
     setOrganizerName(settings.organizerName);
@@ -49,9 +62,54 @@ export default function Settings() {
     setSpinDurationMs(settings.spinDurationMs);
     setSoundEnabled(settings.soundEnabled);
     setRequireInstitution(settings.requireInstitution);
+    setUniqueRegistrationGlobal(Boolean(settings.uniqueRegistrationGlobal));
     setDateFormat(settings.dateFormat);
     setThemePreference(settings.themePreference);
+  };
+
+  useEffect(() => {
+    syncFormFromSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings]);
+
+  const isDirty = useMemo(() => {
+    return (
+      eventName !== settings.eventName ||
+      eventSubtitle !== settings.eventSubtitle ||
+      organizerName !== settings.organizerName ||
+      operatorName !== settings.operatorName ||
+      eventLogo !== settings.eventLogo ||
+      Number(spinDurationMs) !== Number(settings.spinDurationMs) ||
+      Boolean(soundEnabled) !== Boolean(settings.soundEnabled) ||
+      Boolean(requireInstitution) !== Boolean(settings.requireInstitution) ||
+      Boolean(uniqueRegistrationGlobal) !== Boolean(settings.uniqueRegistrationGlobal) ||
+      dateFormat !== settings.dateFormat ||
+      themePreference !== settings.themePreference
+    );
+  }, [
+    dateFormat,
+    eventLogo,
+    eventName,
+    eventSubtitle,
+    operatorName,
+    organizerName,
+    requireInstitution,
+    settings,
+    soundEnabled,
+    spinDurationMs,
+    themePreference,
+    uniqueRegistrationGlobal,
+  ]);
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   const handleLogoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -88,6 +146,7 @@ export default function Settings() {
         spinDurationMs: Number(spinDurationMs) || DEFAULT_SETTINGS.spinDurationMs,
         soundEnabled: Boolean(soundEnabled),
         requireInstitution: Boolean(requireInstitution),
+        uniqueRegistrationGlobal: Boolean(uniqueRegistrationGlobal),
         dateFormat,
         themePreference,
       });
@@ -107,10 +166,11 @@ export default function Settings() {
     }
     setPinSaving(true);
     try {
-      await setAppPin(newPin);
+      const res = await setAppPin(newPin);
       setNewPin('');
       setConfirmPin('');
-      toast.success('PIN lokal berhasil diaktifkan.');
+      setGeneratedRecoveryCode(res.recoveryCode);
+      toast.success('PIN lokal berhasil diaktifkan. Simpan kode pemulihan darurat.');
     } catch (err) {
       toast.error(err?.message || 'Gagal menyimpan PIN lokal.');
     } finally {
@@ -122,9 +182,20 @@ export default function Settings() {
     setPinSaving(true);
     try {
       await disableAppPin();
+      setGeneratedRecoveryCode('');
       toast.success('PIN lokal berhasil dinonaktifkan.');
     } finally {
       setPinSaving(false);
+    }
+  };
+
+  const handleCopyRecovery = async () => {
+    if (!generatedRecoveryCode) return;
+    try {
+      await navigator.clipboard.writeText(generatedRecoveryCode);
+      toast.success('Kode pemulihan disalin ke clipboard.');
+    } catch {
+      toast.error('Gagal menyalin otomatis. Catat kode secara manual.');
     }
   };
 
@@ -137,6 +208,20 @@ export default function Settings() {
           PIN pengunci antarmuka lokal.
         </p>
       </div>
+
+      {isDirty && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            Ada perubahan pengaturan yang belum disimpan.
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="xs" variant="secondary" onClick={syncFormFromSettings}>
+              Batalkan Perubahan
+            </Button>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSaveGeneral} className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -279,6 +364,25 @@ export default function Settings() {
                 />
               </div>
 
+              <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <span className="text-sm font-semibold text-slate-800 block">
+                    No. Registrasi Unik Lintas Semua Kategori
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Nonaktif (default): nomor registrasi boleh sama antar-kategori berbeda, tetapi
+                    tetap unik di kategori yang sama
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  aria-label="Wajibkan nomor registrasi unik lintas kategori"
+                  checked={uniqueRegistrationGlobal}
+                  onChange={(e) => setUniqueRegistrationGlobal(e.target.checked)}
+                  className="w-5 h-5 rounded accent-emerald-700"
+                />
+              </div>
+
               <SelectInput
                 label="Format Tanggal & Waktu"
                 name="dateFormat"
@@ -351,6 +455,27 @@ export default function Settings() {
               enkripsi tingkat sistem operasi.
             </p>
           </div>
+
+          {generatedRecoveryCode && (
+            <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2 text-xs text-emerald-950">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 font-bold text-emerald-900">
+                  <KeyRound className="w-4 h-4 text-emerald-700" />
+                  Kode Pemulihan Darurat (Simpan Sekarang — Hanya Ditampilkan Sekali)
+                </div>
+                <Button size="xs" variant="secondary" icon={Copy} onClick={handleCopyRecovery}>
+                  Salin Kode
+                </Button>
+              </div>
+              <div className="p-2.5 rounded-xl bg-white border border-emerald-200 font-mono text-base font-extrabold tracking-widest text-center text-emerald-900">
+                {generatedRecoveryCode}
+              </div>
+              <p className="text-[11px] text-emerald-800">
+                Gunakan kode ini pada layar kunci apabila Anda lupa PIN lokal tanpa harus menghapus
+                data database browser.
+              </p>
+            </div>
+          )}
 
           <form onSubmit={handleSavePin} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <TextInput

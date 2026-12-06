@@ -9,10 +9,12 @@ import DrawResults from '../pages/DrawResults.jsx';
 import Reports from '../pages/Reports.jsx';
 import Backup from '../pages/Backup.jsx';
 import Settings from '../pages/Settings.jsx';
+import ProjectorView from '../pages/ProjectorView.jsx';
 
 export default function AppRoutes({ settings, onLockApp }) {
   return (
     <Routes>
+      <Route path="/projector" element={<ProjectorView settings={settings} />} />
       <Route element={<MainLayout settings={settings} onLockApp={onLockApp} />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/categories" element={<Categories />} />

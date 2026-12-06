@@ -14,6 +14,7 @@ import { SelectInput } from '../ui/FormFields.jsx';
 import {
   autoDetectColumnMapping,
   downloadExcelTemplate,
+  exportInvalidImportRows,
   parseExcelWorkbook,
   validateImportRows,
 } from '../../services/excelService.js';
@@ -25,6 +26,7 @@ export default function ExcelImportModal({
   categories = [],
   existingParticipants = [],
   requireInstitution = true,
+  uniqueRegistrationGlobal = false,
 }) {
   const [step, setStep] = useState(1); // 1: upload, 2: mapping, 3: preview, 4: done
   const [workbookData, setWorkbookData] = useState(null);
@@ -102,8 +104,17 @@ export default function ExcelImportModal({
       categories,
       existingParticipants,
       requireInstitution,
+      uniqueRegistrationGlobal,
     });
-  }, [step, rawRows, mapping, categories, existingParticipants, requireInstitution]);
+  }, [
+    step,
+    rawRows,
+    mapping,
+    categories,
+    existingParticipants,
+    requireInstitution,
+    uniqueRegistrationGlobal,
+  ]);
 
   const filteredPreviewRows = useMemo(() => {
     if (!validationResult) return [];
@@ -139,6 +150,7 @@ export default function ExcelImportModal({
       setImportSummary({
         ...res,
         invalidCount: validationResult.invalidCount,
+        invalidRows: validationResult.invalidRows,
         blankRowsCount: validationResult.blankRowsCount,
       });
       setStep(4);
@@ -422,25 +434,44 @@ export default function ExcelImportModal({
           </div>
 
           {/* Filter tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { id: 'ALL', label: `Semua (${validationResult.totalNonBlankRows})` },
-              { id: 'VALID', label: `Valid (${validationResult.validCount})` },
-              { id: 'INVALID', label: `Bermasalah (${validationResult.invalidCount})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setPreviewFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  previewFilter === tab.id
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: 'ALL', label: `Semua (${validationResult.totalNonBlankRows})` },
+                { id: 'VALID', label: `Valid (${validationResult.validCount})` },
+                { id: 'INVALID', label: `Bermasalah (${validationResult.invalidCount})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPreviewFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    previewFilter === tab.id
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {validationResult.invalidCount > 0 && (
+              <Button
+                size="xs"
+                variant="secondary"
+                icon={Download}
+                onClick={() => {
+                  const res = exportInvalidImportRows(
+                    validationResult.invalidRows,
+                    workbookData?.fileName
+                  );
+                  toast.success(`Laporan ${res.count} baris gagal diunduh (${res.fileName}).`);
+                }}
               >
-                {tab.label}
-              </button>
-            ))}
+                Unduh Baris Gagal (.xlsx)
+              </Button>
+            )}
           </div>
 
           {/* Preview Table */}
@@ -529,6 +560,25 @@ export default function ExcelImportModal({
               </span>
             </div>
           </div>
+
+          {importSummary.invalidCount > 0 && importSummary.invalidRows?.length > 0 && (
+            <div className="pt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={Download}
+                onClick={() => {
+                  const res = exportInvalidImportRows(
+                    importSummary.invalidRows,
+                    workbookData?.fileName
+                  );
+                  toast.success(`Laporan ${res.count} baris gagal diunduh (${res.fileName}).`);
+                }}
+              >
+                Unduh {importSummary.invalidCount} Baris Gagal untuk Diperbaiki (.xlsx)
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </Modal>

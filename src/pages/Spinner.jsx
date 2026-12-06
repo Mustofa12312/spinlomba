@@ -9,6 +9,7 @@ import {
   FolderPlus,
   Maximize2,
   Minimize2,
+  MonitorPlay,
   Play,
   RotateCcw,
   UserPlus,
@@ -182,18 +183,36 @@ export default function Spinner() {
             </span>
           </div>
 
-          {setFocusMode && (
+          <div className="flex items-center gap-2 shrink-0">
             <Button
-              variant={focusMode ? 'primary' : 'secondary'}
+              variant="outlineEmerald"
               size="md"
-              icon={focusMode ? Minimize2 : Maximize2}
-              onClick={() => setFocusMode((v) => !v)}
-              className="hidden lg:inline-flex py-2.5"
-              title="Sembunyikan sidebar sementara agar roda Spinner lebih fokus"
+              icon={MonitorPlay}
+              onClick={() => {
+                const targetUrl =
+                  window.location.protocol === 'file:'
+                    ? `${window.location.href.split('#')[0]}#/projector`
+                    : '/projector';
+                window.open(targetUrl, 'panyeppen_projector', 'width=1280,height=800');
+              }}
+              className="py-2.5"
+              title="Buka tampilan panggung/proyektor di jendela terpisah"
             >
-              {focusMode ? 'Keluar Fokus' : 'Mode Fokus'}
+              Layar Proyektor
             </Button>
-          )}
+            {setFocusMode && (
+              <Button
+                variant={focusMode ? 'primary' : 'secondary'}
+                size="md"
+                icon={focusMode ? Minimize2 : Maximize2}
+                onClick={() => setFocusMode((v) => !v)}
+                className="hidden lg:inline-flex py-2.5"
+                title="Sembunyikan sidebar sementara agar roda Spinner lebih fokus"
+              >
+                {focusMode ? 'Keluar Fokus' : 'Mode Fokus'}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
