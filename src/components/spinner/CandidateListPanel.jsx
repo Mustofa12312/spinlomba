@@ -1,14 +1,47 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Search } from 'lucide-react';
 import Card from '../ui/Card.jsx';
 import Badge from '../ui/Badge.jsx';
 
 export default function CandidateListPanel({
+  categoryId = '',
   pendingParticipants = [],
   drawnParticipants = [],
 }) {
   const [tab, setTab] = useState('PENDING'); // 'PENDING' | 'DRAWN'
   const [search, setSearch] = useState('');
+  const prevCatRef = useRef(categoryId);
+  const prevPendingCountRef = useRef(pendingParticipants.length);
+
+  // Otomatis tampilkan tab "Sudah Diundi" ketika kategori selesai diundi (0 pending),
+  // dan kembalikan ke "Belum Diundi" saat berganti kategori yang masih memiliki kandidat.
+  useEffect(() => {
+    const categoryChanged = prevCatRef.current !== categoryId;
+    const becameCompleted =
+      prevPendingCountRef.current > 0 && pendingParticipants.length === 0;
+
+    if (categoryChanged) {
+      setTab(
+        pendingParticipants.length === 0 && drawnParticipants.length > 0
+          ? 'DRAWN'
+          : 'PENDING'
+      );
+      setSearch('');
+    } else if (becameCompleted && drawnParticipants.length > 0) {
+      setTab('DRAWN');
+    } else if (
+      pendingParticipants.length === 0 &&
+      drawnParticipants.length > 0 &&
+      prevPendingCountRef.current === 0 &&
+      tab === 'PENDING' &&
+      !search
+    ) {
+      setTab('DRAWN');
+    }
+
+    prevCatRef.current = categoryId;
+    prevPendingCountRef.current = pendingParticipants.length;
+  }, [categoryId, pendingParticipants.length, drawnParticipants.length, tab, search]);
 
   const filteredPending = useMemo(() => {
     const q = search.trim().toLowerCase();

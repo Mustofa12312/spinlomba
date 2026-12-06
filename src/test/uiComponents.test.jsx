@@ -71,7 +71,9 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
       ).toBeInTheDocument();
       expect(screen.getByText(/Hasil Terakhir Tersimpan/i)).toBeInTheDocument();
     });
-    expect(screen.getAllByText('Ahmad Kholil').length).toBeGreaterThanOrEqual(1);
+    // Panel daftar peserta otomatis beralih ke tab Sudah Diundi dan menampilkan #1 Ahmad Kholil
+    expect(screen.getAllByText('Ahmad Kholil').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('DRAWN').length).toBeGreaterThanOrEqual(1);
   });
 
   it('Alur UI Kategori & Peserta: Tambah kategori, tambah peserta, dan PIN lock overlay', async () => {

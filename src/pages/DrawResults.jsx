@@ -273,8 +273,20 @@ export default function DrawResults() {
               />
             </div>
           ) : filteredResults.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
-              Tidak ada hasil pengundian yang sesuai dengan filter.
+            <div className="p-10 text-center space-y-3 no-print">
+              <p className="text-sm text-slate-500">
+                Tidak ada hasil pengundian yang sesuai dengan filter.
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setSearch('');
+                  setCategoryFilter('ALL');
+                }}
+              >
+                Reset Filter
+              </Button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -308,9 +320,11 @@ export default function DrawResults() {
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">{r.institution}</td>
                       <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
                           <Badge tone="slate">{r.categoryCode}</Badge>
-                          <span className="text-xs text-slate-600">{r.categoryName}</span>
+                          <span className="text-xs text-slate-600 truncate max-w-[180px]">
+                            {r.categoryName}
+                          </span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs text-slate-600 tabular-nums">

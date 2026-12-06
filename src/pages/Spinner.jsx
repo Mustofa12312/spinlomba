@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Disc3,
   FolderPlus,
+  Maximize2,
+  Minimize2,
   Play,
   UserPlus,
   Users,
@@ -24,11 +26,23 @@ import CandidateListPanel from '../components/spinner/CandidateListPanel.jsx';
 export default function Spinner() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, setActiveCategoryLabel } = useOutletContext();
+  const { settings, setActiveCategoryLabel, focusMode, setFocusMode } = useOutletContext();
   const { categories, loading: loadingCategories } = useCategories();
 
   const spinner = useSpinner(categories, settings);
-  const { selectedCategoryId, isSpinning, setSelectedCategoryId } = spinner;
+  const {
+    selectedCategoryId,
+    isSpinning,
+    setSelectedCategoryId,
+    showWinnerModal,
+    startSpin,
+  } = spinner;
+
+  useEffect(() => {
+    return () => {
+      setFocusMode?.(false);
+    };
+  }, [setFocusMode]);
 
   // Sinkronkan query param ?category=... jika ada
   useEffect(() => {
@@ -84,11 +98,25 @@ export default function Spinner() {
     spinner.pendingParticipants.length > 0 &&
     !spinner.isSpinning;
 
+  // Pintasan keyboard Spasi untuk memicu Spin saat fokus tidak berada di input/tombol
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      if (!canSpin || showWinnerModal) return;
+      const tag = document.activeElement?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) return;
+      e.preventDefault();
+      startSpin();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canSpin, showWinnerModal, startSpin]);
+
   return (
     <div className="space-y-6">
       {/* Top Bar: Event Title + Category Selector */}
-      <div className="card-surface bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
+      <div className="card-surface bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="gold">{settings.eventSubtitle}</Badge>
             {activeCat && (
@@ -99,13 +127,13 @@ export default function Spinner() {
               </Badge>
             )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
-            {settings.eventName} — Pengundian Nomor Urut
+          <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5 leading-snug">
+            {settings.eventName} · Pengundian Nomor Urut
           </h1>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="min-w-[260px]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 shrink-0">
+          <div className="min-w-[240px]">
             <label
               htmlFor="spinner-category-select"
               className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1"
@@ -127,7 +155,7 @@ export default function Spinner() {
             </select>
           </div>
 
-          <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center shrink-0">
+          <div className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-center shrink-0">
             <span className="block text-[11px] font-semibold text-emerald-700">
               Peserta Tersisa
             </span>
@@ -139,6 +167,19 @@ export default function Spinner() {
               </span>
             </span>
           </div>
+
+          {setFocusMode && (
+            <Button
+              variant={focusMode ? 'primary' : 'secondary'}
+              size="md"
+              icon={focusMode ? Minimize2 : Maximize2}
+              onClick={() => setFocusMode((v) => !v)}
+              className="hidden lg:inline-flex py-2.5"
+              title="Sembunyikan sidebar sementara agar roda Spinner lebih fokus"
+            >
+              {focusMode ? 'Keluar Fokus' : 'Mode Fokus'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -227,7 +268,7 @@ export default function Spinner() {
                   <p className="text-xs text-slate-500 text-center">
                     {spinner.isSpinning
                       ? 'Hasil telah dikunci dalam transaksi database. Menunggu roda berhenti...'
-                      : `Klik untuk mengundi 1 peserta secara acak (Web Crypto API) sebagai Nomor Urut #${activeCat?.nextSequenceNumber}.`}
+                      : `Klik MULAI SPIN (atau tekan Spasi) untuk mengundi Nomor Urut #${activeCat?.nextSequenceNumber}.`}
                   </p>
                 </div>
               </div>
@@ -264,6 +305,7 @@ export default function Spinner() {
         {/* Candidate Queue & Drawn List */}
         <div className="xl:col-span-5">
           <CandidateListPanel
+            categoryId={spinner.selectedCategoryId}
             pendingParticipants={spinner.pendingParticipants}
             drawnParticipants={spinner.drawnParticipants}
           />

@@ -174,6 +174,36 @@ export default function Participants() {
         />
       ) : (
         <Card noPadding>
+          {/* Quick Status Chips */}
+          {participants.length > 0 && (
+            <div className="px-4 pt-3.5 pb-1 flex flex-wrap items-center gap-2 text-xs">
+              {[
+                { id: 'ALL', label: `Semua (${participants.length})` },
+                {
+                  id: PARTICIPANT_STATUS.PENDING,
+                  label: `Belum Diundi (${participants.filter((p) => p.status === PARTICIPANT_STATUS.PENDING).length})`,
+                },
+                {
+                  id: PARTICIPANT_STATUS.DRAWN,
+                  label: `Sudah Diundi (${participants.filter((p) => p.status === PARTICIPANT_STATUS.DRAWN).length})`,
+                },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setStatusFilter(chip.id)}
+                  className={`px-3 py-1 rounded-full font-semibold border transition-colors ${
+                    statusFilter === chip.id
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Filter Bar */}
           <div className="p-4 border-b border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="relative md:col-span-5">
@@ -248,8 +278,21 @@ export default function Participants() {
               />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
-              Tidak ada peserta yang sesuai dengan filter atau pencarian.
+            <div className="p-10 text-center space-y-3">
+              <p className="text-sm text-slate-500">
+                Tidak ada peserta yang sesuai dengan filter atau pencarian.
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setSearch('');
+                  setCategoryFilter('ALL');
+                  setStatusFilter('ALL');
+                }}
+              >
+                Reset Filter
+              </Button>
             </div>
           ) : (
             <>
