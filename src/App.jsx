@@ -26,6 +26,14 @@ export default function App() {
       });
   }, []);
 
+  // Sinkronkan favicon browser agar selalu menunjuk ke logo aktif pada semua rute
+  useEffect(() => {
+    const iconEl = document.querySelector('link[rel="icon"]');
+    if (iconEl && settings?.eventLogo) {
+      iconEl.setAttribute('href', settings.eventLogo);
+    }
+  }, [settings?.eventLogo]);
+
   if (dbError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
