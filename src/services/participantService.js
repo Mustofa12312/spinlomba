@@ -40,6 +40,7 @@ async function checkDuplicateParticipant({
   categoryId,
   registrationNumber,
   excludeId = null,
+  uniqueRegistrationGlobal = false,
 }) {
   const all = await db.participants.toArray();
   const targetReg = registrationNumber ? registrationNumber.toLowerCase() : null;
@@ -49,7 +50,11 @@ async function checkDuplicateParticipant({
     if (excludeId && item.id === excludeId) continue;
 
     if (targetReg && item.registrationNumber && item.registrationNumber.toLowerCase() === targetReg) {
-      return `Nomor registrasi "${registrationNumber}" sudah terdaftar atas nama ${item.name}.`;
+      if (uniqueRegistrationGlobal || item.categoryId === categoryId) {
+        return uniqueRegistrationGlobal
+          ? `Nomor registrasi "${registrationNumber}" sudah terdaftar atas nama ${item.name}.`
+          : `Nomor registrasi "${registrationNumber}" sudah digunakan oleh ${item.name} pada kategori ini.`;
+      }
     }
 
     const existingIdentity = buildParticipantIdentityKey(
@@ -88,7 +93,10 @@ export async function createParticipant(input) {
       throw error;
     }
 
-    const dupMsg = await checkDuplicateParticipant(normalized);
+    const dupMsg = await checkDuplicateParticipant({
+      ...normalized,
+      uniqueRegistrationGlobal: Boolean(settings.uniqueRegistrationGlobal),
+    });
     if (dupMsg) {
       throw new Error(dupMsg);
     }
@@ -170,6 +178,7 @@ export async function updateParticipant(id, input) {
       const dupMsg = await checkDuplicateParticipant({
         ...normalized,
         excludeId: id,
+        uniqueRegistrationGlobal: Boolean(settings.uniqueRegistrationGlobal),
       });
       if (dupMsg) {
         throw new Error(dupMsg);
@@ -235,6 +244,67 @@ export async function deleteParticipant(id) {
 }
 
 /**
+ * Menghapus banyak peserta berstatus PENDING sekaligus dalam satu transaksi.
+ * Peserta berstatus DRAWN atau yang memiliki hasil undian aktif akan ditolak/dilindungi.
+ */
+export async function bulkDeletePendingParticipants(participantIds = []) {
+  const uniqueIds = Array.from(new Set(participantIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    throw new Error('Pilih minimal satu peserta berstatus PENDING untuk dihapus.');
+  }
+
+  const now = nowISO();
+
+  return db.transaction('rw', db.participants, db.drawResults, db.auditLogs, async () => {
+    const [targets, activeDraws] = await Promise.all([
+      db.participants.bulkGet(uniqueIds),
+      db.drawResults.where('participantId').anyOf(uniqueIds).toArray(),
+    ]);
+
+    const drawnIdSet = new Set(activeDraws.map((d) => d.participantId));
+    const deletable = [];
+    let blockedDrawnCount = 0;
+
+    for (const p of targets) {
+      if (!p) continue;
+      if (p.status === PARTICIPANT_STATUS.DRAWN || drawnIdSet.has(p.id)) {
+        blockedDrawnCount += 1;
+        continue;
+      }
+      deletable.push(p);
+    }
+
+    if (deletable.length === 0) {
+      throw new Error(
+        'Tidak ada peserta PENDING yang dapat dihapus (peserta yang sudah diundi tidak boleh dihapus langsung).'
+      );
+    }
+
+    await db.participants.bulkDelete(deletable.map((p) => p.id));
+
+    await db.auditLogs.add(
+      buildAuditEntry({
+        action: AUDIT_ACTIONS.PARTICIPANT_DELETE,
+        entityType: 'participant',
+        entityId: `bulk-${now}`,
+        description: `Hapus massal ${deletable.length} peserta berstatus PENDING${blockedDrawnCount ? ` (${blockedDrawnCount} peserta DRAWN dilindungi)` : ''}`,
+        metadata: {
+          deletedCount: deletable.length,
+          blockedDrawnCount,
+          deletedNames: deletable.slice(0, 20).map((p) => p.name),
+        },
+        createdAt: now,
+      })
+    );
+
+    return {
+      deletedCount: deletable.length,
+      blockedDrawnCount,
+    };
+  });
+}
+
+/**
  * Menyimpan batch peserta valid hasil import Excel secara transaksional.
  */
 export async function bulkImportParticipants(validRows, meta = {}) {
@@ -242,6 +312,8 @@ export async function bulkImportParticipants(validRows, meta = {}) {
     throw new Error('Tidak ada baris peserta valid untuk diimpor.');
   }
 
+  const settings = await getSettings();
+  const uniqueGlobal = Boolean(settings.uniqueRegistrationGlobal);
   const now = nowISO();
 
   return db.transaction('rw', db.categories, db.participants, db.auditLogs, async () => {
@@ -249,7 +321,11 @@ export async function bulkImportParticipants(validRows, meta = {}) {
     const existingRegSet = new Set(
       existingParticipants
         .filter((p) => p.registrationNumber)
-        .map((p) => p.registrationNumber.toLowerCase())
+        .map((p) =>
+          uniqueGlobal
+            ? p.registrationNumber.toLowerCase()
+            : `${p.categoryId}::${p.registrationNumber.toLowerCase()}`
+        )
     );
     const existingIdentitySet = new Set(
       existingParticipants.map((p) =>
@@ -261,7 +337,11 @@ export async function bulkImportParticipants(validRows, meta = {}) {
     const skippedDuplicates = [];
 
     for (const row of validRows) {
-      const regKey = row.registrationNumber ? row.registrationNumber.toLowerCase() : null;
+      const regKey = row.registrationNumber
+        ? uniqueGlobal
+          ? row.registrationNumber.toLowerCase()
+          : `${row.categoryId}::${row.registrationNumber.toLowerCase()}`
+        : null;
       const idKey = buildParticipantIdentityKey(row.name, row.institution, row.categoryId);
 
       if ((regKey && existingRegSet.has(regKey)) || existingIdentitySet.has(idKey)) {

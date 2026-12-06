@@ -79,7 +79,10 @@ export const THEME_OPTIONS = [
 ];
 
 export const DEFAULT_EXPORT_FILENAME = 'Hasil_Spin_2_Abad_Panyeppen.xlsx';
-export const DEFAULT_LOGO_PATH = '/assets/Logo%20Doang.png';
+export const DEFAULT_LOGO_PATH =
+  typeof window !== 'undefined' && window.location?.protocol === 'file:'
+    ? './assets/Logo%20Doang.png'
+    : '/assets/Logo%20Doang.png';
 
 export const DEFAULT_SETTINGS = {
   id: 'app_settings',
@@ -91,10 +94,12 @@ export const DEFAULT_SETTINGS = {
   spinDurationMs: 4500,
   soundEnabled: true,
   requireInstitution: true,
+  uniqueRegistrationGlobal: false,
   dateFormat: 'dd/MM/yyyy HH:mm',
   themePreference: 'emerald-gold',
   pinEnabled: false,
   pinHash: null,
+  recoveryHash: null,
 };
 
 export const WHEEL_PALETTE = [

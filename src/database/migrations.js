@@ -26,8 +26,14 @@ export async function initializeDatabase() {
       if (!existingSettings.schemaVersion) {
         patch.schemaVersion = SCHEMA_VERSION;
       }
-      if (existingSettings.eventLogo === '/assets/logo-panyeppen.svg') {
-        patch.eventLogo = DEFAULT_SETTINGS.eventLogo;
+      if (
+        existingSettings.eventLogo === '/assets/logo-panyeppen.svg' ||
+        existingSettings.eventLogo === '/assets/Logo%20Doang.png' ||
+        existingSettings.eventLogo === './assets/Logo%20Doang.png'
+      ) {
+        if (existingSettings.eventLogo !== DEFAULT_SETTINGS.eventLogo) {
+          patch.eventLogo = DEFAULT_SETTINGS.eventLogo;
+        }
       }
       if (Object.keys(patch).length > 0) {
         await db.settings.update(DEFAULT_SETTINGS.id, patch);
