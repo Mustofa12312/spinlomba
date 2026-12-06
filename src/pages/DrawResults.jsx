@@ -44,7 +44,9 @@ export default function DrawResults() {
   const [detailResult, setDetailResult] = useState(null);
   const [correctingResult, setCorrectingResult] = useState(null);
 
-  const results = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []) || [];
+  const resultsQuery = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []);
+  const loadingResults = resultsQuery === undefined;
+  const results = resultsQuery || [];
   const rawResults = useLiveQuery(() => db.drawResults.toArray(), []) || [];
   const historyRows = useLiveQuery(() => getDrawHistory('ALL'), []) || [];
 
@@ -253,7 +255,11 @@ export default function DrawResults() {
         </div>
 
         {activeTab === 'ACTIVE' ? (
-          results.length === 0 ? (
+          loadingResults ? (
+            <div className="p-10 text-center text-sm text-slate-500">
+              Memuat hasil pengundian...
+            </div>
+          ) : results.length === 0 ? (
             <div className="p-6 no-print">
               <EmptyState
                 icon={Award}
