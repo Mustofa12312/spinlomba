@@ -37,7 +37,7 @@ if (typeof File !== 'undefined' && !File.prototype.arrayBuffer) {
 
 beforeEach(async () => {
   resetDbInitStateForTests();
-  await initializeDatabase();
+  await db.open();
   await db.transaction(
     'rw',
     db.categories,
@@ -45,6 +45,7 @@ beforeEach(async () => {
     db.drawResults,
     db.drawHistory,
     db.auditLogs,
+    db.settings,
     async () => {
       await Promise.all([
         db.categories.clear(),
@@ -52,9 +53,11 @@ beforeEach(async () => {
         db.drawResults.clear(),
         db.drawHistory.clear(),
         db.auditLogs.clear(),
+        db.settings.clear(),
       ]);
     }
   );
+  await initializeDatabase();
 });
 
 afterEach(async () => {

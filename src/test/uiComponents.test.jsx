@@ -1,11 +1,12 @@
 import React from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App.jsx';
 import { createCategory } from '../services/categoryService.js';
 import { createParticipant } from '../services/participantService.js';
 import { drawParticipant } from '../services/drawService.js';
+import { setAppPin } from '../services/settingsService.js';
 
 describe('Panyeppen Spin — Pengujian Antarmuka React (UI & Navigasi)', () => {
   it('Menampilkan Dashboard kosong dengan panduan awal dan navigasi lengkap 8 menu PRD', async () => {
@@ -65,9 +66,74 @@ describe('Panyeppen Spin — Pengujian Antarmuka React (UI & Navigasi)', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Seluruh Peserta Kategori Cabang Selesai Telah Diundi/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Seluruh Peserta Kategori Cabang Selesai Telah Diundi/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Hasil Terakhir Tersimpan/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Hasil Terakhir Tersimpan/i)).toBeInTheDocument();
     expect(screen.getAllByText('Ahmad Kholil').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Alur UI Kategori & Peserta: Tambah kategori, tambah peserta, dan PIN lock overlay', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/categories');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Manajemen Kategori')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Tambah Kategori/i }));
+    const catDialog = screen.getByRole('dialog');
+    await user.type(within(catDialog).getByLabelText(/Kode Kategori/i), 'FIQIH');
+    await user.type(within(catDialog).getByLabelText(/Nama Kategori/i), 'Musabaqoh Fiqih');
+    await user.click(within(catDialog).getByRole('button', { name: /Tambah Kategori/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Musabaqoh Fiqih')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: /^Peserta$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Manajemen Peserta')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Tambah Peserta/i }));
+    const partDialog = screen.getByRole('dialog');
+    await user.type(within(partDialog).getByLabelText(/Nama Peserta/i), 'Zaid bin Tsabit');
+    await user.type(within(partDialog).getByLabelText(/Asal Lembaga/i), 'PP. Miftahul Ulum Panyeppen');
+    await user.click(within(partDialog).getByRole('button', { name: /Tambah Peserta/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Zaid bin Tsabit')).toBeInTheDocument();
+      expect(screen.getByText('PENDING')).toBeInTheDocument();
+    });
+  });
+
+  it('Menampilkan layar kunci PIN lokal jika PIN diaktifkan dan membuka dashboard saat PIN benar', async () => {
+    await setAppPin('1234');
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Akses Panitia Terkunci/i)).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/Masukkan PIN Lokal/i), '9999');
+    await user.click(screen.getByRole('button', { name: /Buka Dashboard/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/PIN lokal tidak sesuai/i)).toBeInTheDocument();
+    });
+
+    const input = screen.getByLabelText(/Masukkan PIN Lokal/i);
+    await user.clear(input);
+    await user.type(input, '1234');
+    await user.click(screen.getByRole('button', { name: /Buka Dashboard/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Akses Panitia Terkunci/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Musabaqoh Qiroatul Kitab')).toBeInTheDocument();
+    });
   });
 });

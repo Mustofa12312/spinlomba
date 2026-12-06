@@ -28,16 +28,17 @@ export default function Spinner() {
   const { categories, loading: loadingCategories } = useCategories();
 
   const spinner = useSpinner(categories, settings);
+  const { selectedCategoryId, isSpinning, setSelectedCategoryId } = spinner;
 
   // Sinkronkan query param ?category=... jika ada
   useEffect(() => {
     const queryCat = searchParams.get('category');
     if (queryCat && categories.some((c) => c.id === queryCat)) {
-      if (queryCat !== spinner.selectedCategoryId && !spinner.isSpinning) {
-        spinner.setSelectedCategoryId(queryCat);
+      if (queryCat !== selectedCategoryId && !isSpinning) {
+        setSelectedCategoryId(queryCat);
       }
     }
-  }, [searchParams, categories, spinner]);
+  }, [searchParams, categories, selectedCategoryId, isSpinning, setSelectedCategoryId]);
 
   useEffect(() => {
     if (spinner.activeCategory) {
