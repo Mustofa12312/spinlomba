@@ -8,7 +8,7 @@ import { createParticipant } from '../services/participantService.js';
 import { drawParticipant } from '../services/drawService.js';
 import { setAppPin } from '../services/settingsService.js';
 
-describe('Panyeppen Spin — Pengujian Antarmuka React (UI & Navigasi)', () => {
+describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
   it('Menampilkan Dashboard kosong dengan panduan awal dan navigasi lengkap 8 menu PRD', async () => {
     window.history.pushState({}, '', '/');
     render(<App />);

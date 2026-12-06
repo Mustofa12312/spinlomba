@@ -38,7 +38,7 @@ export default function PinLockOverlay({ settings, onUnlock }) {
             <Lock className="w-3.5 h-3.5" />
             Akses Panitia Terkunci
           </span>
-          <h1 className="text-xl font-bold text-slate-900">Panyeppen Spin</h1>
+          <h1 className="text-xl font-bold text-slate-900">Panyeppen</h1>
           <p className="text-xs text-slate-500 mt-1">
             {settings?.eventName} — {settings?.eventSubtitle}
           </p>

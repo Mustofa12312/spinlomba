@@ -51,7 +51,7 @@ function createExcelFileFromRows(sheetName, aoaRows) {
   });
 }
 
-describe('Panyeppen Spin — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisnis)', () => {
+describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisnis)', () => {
   it('TC-01 & TC-02: Membuat kategori berhasil dan kode kategori duplikat ditolak', async () => {
     const cat = await createCategory({
       code: 'ula',

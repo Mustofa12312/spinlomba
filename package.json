@@ -1,7 +1,7 @@
 {
   "name": "panyeppen-spin",
   "version": "1.0.0",
-  "description": "Panyeppen Spin — Aplikasi Pengundian Nomor Urut Musabaqoh Qiroatul Kitab Dalam Rangka 2 Abad Panyeppen",
+  "description": "Panyeppen — Aplikasi Pengundian Nomor Urut Musabaqoh Qiroatul Kitab Dalam Rangka 2 Abad Panyeppen",
   "main": "index.js",
   "scripts": {
     "test": "vitest run",

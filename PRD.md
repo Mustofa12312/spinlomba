@@ -1,12 +1,12 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 
-## Panyeppen Spin --- Musabaqoh Qiroatul Kitab
+## Panyeppen --- Musabaqoh Qiroatul Kitab
 
 ### Dalam Rangka 2 Abad Panyeppen
 
   Informasi           Detail
   ------------------- ------------------------------------------------
-  Nama produk         Panyeppen Spin
+  Nama produk         Panyeppen
   Dokumen             Product Requirements Document
   Versi dokumen       1.0
   Status              Baseline spesifikasi implementasi
@@ -21,7 +21,7 @@
 
 # 1. Ringkasan Produk
 
-Panyeppen Spin adalah aplikasi web lokal untuk membantu panitia
+Panyeppen adalah aplikasi web lokal untuk membantu panitia
 menentukan nomor urut tampil peserta Musabaqoh Qiroatul Kitab dalam
 rangka 2 Abad Panyeppen.
 
@@ -56,7 +56,7 @@ di IndexedDB pada browser dan perangkat yang digunakan.
 
 ## 1.2 Pernyataan Produk
 
-"Panyeppen Spin membantu panitia Musabaqoh Qiroatul Kitab menentukan
+"Panyeppen membantu panitia Musabaqoh Qiroatul Kitab menentukan
 nomor urut peserta per kategori melalui pengundian visual yang tercatat,
 konsisten, dan dapat diekspor."
 
@@ -75,7 +75,7 @@ beberapa kendala:
 -   Dokumen hasil perlu disusun kembali ke Excel.
 -   Perubahan hasil sulit ditelusuri jika tidak memiliki riwayat.
 
-Panyeppen Spin dirancang untuk mengurangi kendala tersebut dengan alur
+Panyeppen dirancang untuk mengurangi kendala tersebut dengan alur
 pengundian yang terstruktur dan penyimpanan lokal.
 
 # 3. Ruang Lingkup Produk
@@ -1047,7 +1047,7 @@ Dokumentasi penggunaan atau teknis diperbarui jika diperlukan.
 
 # 25. Penutup
 
-Panyeppen Spin dirancang sebagai aplikasi lokal yang sederhana dalam
+Panyeppen dirancang sebagai aplikasi lokal yang sederhana dalam
 pengoperasian, tetapi tetap memperhatikan konsistensi data dan
 keterlacakan hasil.
 
@@ -1056,11 +1056,11 @@ kategori berjalan benar, setiap peserta hanya memperoleh satu nomor urut
 aktif, hasil tersimpan secara konsisten, dan data dapat dipulihkan serta
 diekspor.
 
-Dokumen ini menjadi acuan utama pengembangan Panyeppen Spin MVP versi
+Dokumen ini menjadi acuan utama pengembangan Panyeppen MVP versi
 1.0 untuk kegiatan Musabaqoh Qiroatul Kitab dalam rangka 2 Abad
 Panyeppen.
 
-**Nama proyek:** Panyeppen Spin\
+**Nama proyek:** Panyeppen\
 **Versi:** 1.0.0\
 **Dokumen:** PRD.md\
 **Status:** Baseline untuk implementasi

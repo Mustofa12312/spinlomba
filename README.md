@@ -1,4 +1,4 @@
-# Panyeppen Spin — Musabaqoh Qiroatul Kitab (2 Abad Panyeppen)
+# Panyeppen — Musabaqoh Qiroatul Kitab (2 Abad Panyeppen)
 
 Aplikasi web lokal (offline-ready) untuk membantu panitia menentukan nomor urut tampil peserta **Musabaqoh Qiroatul Kitab** dalam rangka **2 Abad Panyeppen** secara visual, transaksional, dan konsisten per kategori.
 

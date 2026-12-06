@@ -31,7 +31,7 @@ export default function Sidebar({ settings, isOpen, onClose }) {
         <div className="flex items-center gap-3 min-w-0">
           <img
             src={settings?.eventLogo || '/assets/logo-panyeppen.svg'}
-            alt="Logo Panyeppen Spin"
+            alt="Logo Panyeppen "
             className="w-10 h-10 rounded-xl object-contain bg-emerald-900/70 p-1 border border-gold-400/40 shrink-0"
           />
           <div className="min-w-0">

@@ -1,4 +1,4 @@
-export const APP_NAME = 'Panyeppen Spin';
+export const APP_NAME = 'Panyeppen';
 export const APP_VERSION = '1.0.0';
 export const BACKUP_VERSION = '1.0';
 export const SCHEMA_VERSION = 1;
