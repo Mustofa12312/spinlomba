@@ -1,0 +1,62 @@
+import 'fake-indexeddb/auto';
+import '@testing-library/jest-dom';
+import { webcrypto } from 'node:crypto';
+import { afterEach, beforeEach } from 'vitest';
+import db from '../database/db.js';
+import { initializeDatabase, resetDbInitStateForTests } from '../database/migrations.js';
+
+if (!globalThis.crypto || !globalThis.crypto.getRandomValues) {
+  Object.defineProperty(globalThis, 'crypto', {
+    value: webcrypto,
+    configurable: true,
+  });
+}
+
+// Polyfill File.prototype.text & arrayBuffer jika environment jsdom memerlukannya
+if (typeof File !== 'undefined' && !File.prototype.text) {
+  File.prototype.text = function text() {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(this);
+    });
+  };
+}
+
+if (typeof File !== 'undefined' && !File.prototype.arrayBuffer) {
+  File.prototype.arrayBuffer = function arrayBuffer() {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(this);
+    });
+  };
+}
+
+beforeEach(async () => {
+  resetDbInitStateForTests();
+  await initializeDatabase();
+  await db.transaction(
+    'rw',
+    db.categories,
+    db.participants,
+    db.drawResults,
+    db.drawHistory,
+    db.auditLogs,
+    async () => {
+      await Promise.all([
+        db.categories.clear(),
+        db.participants.clear(),
+        db.drawResults.clear(),
+        db.drawHistory.clear(),
+        db.auditLogs.clear(),
+      ]);
+    }
+  );
+});
+
+afterEach(async () => {
+  localStorage.clear();
+});
