@@ -21,10 +21,17 @@ export async function initializeDatabase() {
         schemaVersion: SCHEMA_VERSION,
         updatedAt: nowISO(),
       });
-    } else if (!existingSettings.schemaVersion) {
-      await db.settings.update(DEFAULT_SETTINGS.id, {
-        schemaVersion: SCHEMA_VERSION,
-      });
+    } else {
+      const patch = {};
+      if (!existingSettings.schemaVersion) {
+        patch.schemaVersion = SCHEMA_VERSION;
+      }
+      if (existingSettings.eventLogo === '/assets/logo-panyeppen.svg') {
+        patch.eventLogo = DEFAULT_SETTINGS.eventLogo;
+      }
+      if (Object.keys(patch).length > 0) {
+        await db.settings.update(DEFAULT_SETTINGS.id, patch);
+      }
     }
 
     return db;

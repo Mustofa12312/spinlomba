@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { WHEEL_PALETTE } from '../../utils/constants.js';
+import { DEFAULT_LOGO_PATH, WHEEL_PALETTE } from '../../utils/constants.js';
 
 class WheelErrorBoundary extends React.Component {
   constructor(props) {
@@ -72,7 +72,7 @@ export default function SpinWheel({
   rotationDeg = 0,
   spinDurationMs = 4500,
   isSpinning = false,
-  logoSrc = '/assets/logo-panyeppen.svg',
+  logoSrc = DEFAULT_LOGO_PATH,
   onAnimationComplete,
   onAnimationFailure,
 }) {
@@ -256,11 +256,11 @@ export default function SpinWheel({
         </motion.div>
 
         {/* Medali Tengah Roda */}
-        <div className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-emerald-900 to-emerald-950 border-4 border-gold-400 shadow-lg flex items-center justify-center z-10 pointer-events-none">
+        <div className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-4 border-gold-400 shadow-lg flex items-center justify-center z-10 pointer-events-none p-2">
           <img
-            src={logoSrc || '/assets/logo-panyeppen.svg'}
+            src={logoSrc || DEFAULT_LOGO_PATH}
             alt="Panyeppen"
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain"
+            className="w-full h-full object-contain"
           />
         </div>
       </div>

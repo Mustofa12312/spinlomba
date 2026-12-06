@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, ShieldAlert } from 'lucide-react';
 import { verifyAppPin } from '../../services/settingsService.js';
+import { DEFAULT_LOGO_PATH } from '../../utils/constants.js';
 import Button from './Button.jsx';
 
 export default function PinLockOverlay({ settings, onUnlock }) {
@@ -30,9 +31,9 @@ export default function PinLockOverlay({ settings, onUnlock }) {
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-emerald-200 p-7">
         <div className="flex flex-col items-center text-center mb-6">
           <img
-            src={settings?.eventLogo || '/assets/logo-panyeppen.svg'}
+            src={settings?.eventLogo || DEFAULT_LOGO_PATH}
             alt="Logo Acara"
-            className="w-16 h-16 rounded-2xl object-contain mb-3 border border-emerald-100 bg-emerald-50 p-1.5"
+            className="w-16 h-16 rounded-2xl object-contain mb-3 border border-emerald-100 bg-white p-1.5 shadow-sm"
           />
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200 mb-2">
             <Lock className="w-3.5 h-3.5" />

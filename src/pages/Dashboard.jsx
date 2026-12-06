@@ -16,7 +16,11 @@ import { useParticipants } from '../hooks/useParticipants.js';
 import { getDrawResultsWithDetails } from '../services/drawService.js';
 import { exportExcelReport } from '../services/excelService.js';
 import { exportAndDownloadBackup } from '../services/backupService.js';
-import { DEFAULT_EXPORT_FILENAME, PARTICIPANT_STATUS } from '../utils/constants.js';
+import {
+  DEFAULT_EXPORT_FILENAME,
+  DEFAULT_LOGO_PATH,
+  PARTICIPANT_STATUS,
+} from '../utils/constants.js';
 import Button from '../components/ui/Button.jsx';
 import StatsCards from '../components/dashboard/StatsCards.jsx';
 import CategoryProgressList from '../components/dashboard/CategoryProgressList.jsx';
@@ -98,9 +102,9 @@ export default function Dashboard() {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 relative z-10">
           <div className="flex items-start sm:items-center gap-4">
             <img
-              src={settings.eventLogo || '/assets/logo-panyeppen.svg'}
+              src={settings.eventLogo || DEFAULT_LOGO_PATH}
               alt="Logo Acara"
-              className="w-16 h-16 rounded-2xl object-contain bg-emerald-950/60 p-1.5 border border-gold-400/50 shrink-0"
+              className="w-16 h-16 rounded-2xl object-contain bg-white/95 p-1.5 border border-gold-400/60 shrink-0 shadow-sm"
             />
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-400/20 border border-gold-300/40 text-gold-200 text-[11px] font-semibold mb-1.5">

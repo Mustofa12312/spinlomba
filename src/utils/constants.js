@@ -77,6 +77,7 @@ export const THEME_OPTIONS = [
 ];
 
 export const DEFAULT_EXPORT_FILENAME = 'Hasil_Spin_2_Abad_Panyeppen.xlsx';
+export const DEFAULT_LOGO_PATH = '/assets/Logo%20Doang.png';
 
 export const DEFAULT_SETTINGS = {
   id: 'app_settings',
@@ -84,7 +85,7 @@ export const DEFAULT_SETTINGS = {
   eventSubtitle: 'Dalam Rangka 2 Abad Panyeppen',
   organizerName: 'Panitia 2 Abad Panyeppen',
   operatorName: 'Admin Panitia',
-  eventLogo: '/assets/logo-panyeppen.svg',
+  eventLogo: DEFAULT_LOGO_PATH,
   spinDurationMs: 4500,
   soundEnabled: true,
   requireInstitution: true,

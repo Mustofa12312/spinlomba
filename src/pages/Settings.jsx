@@ -178,7 +178,7 @@ export default function Settings() {
                   <img
                     src={eventLogo || DEFAULT_SETTINGS.eventLogo}
                     alt="Preview Logo"
-                    className="w-16 h-16 rounded-2xl object-contain bg-emerald-950 p-1.5 border border-emerald-200"
+                    className="w-16 h-16 rounded-2xl object-contain bg-white p-1.5 border border-emerald-200 shadow-sm"
                   />
                   <div className="flex flex-wrap gap-2">
                     <label className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">

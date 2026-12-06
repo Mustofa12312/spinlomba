@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 
+import { DEFAULT_LOGO_PATH } from '../../utils/constants.js';
+
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/categories', label: 'Kategori', icon: FolderKanban },
@@ -30,9 +32,9 @@ export default function Sidebar({ settings, isOpen, onClose }) {
       <div className="px-5 py-5 border-b border-emerald-900/80 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <img
-            src={settings?.eventLogo || '/assets/logo-panyeppen.svg'}
-            alt="Logo Panyeppen "
-            className="w-10 h-10 rounded-xl object-contain bg-emerald-900/70 p-1 border border-gold-400/40 shrink-0"
+            src={settings?.eventLogo || DEFAULT_LOGO_PATH}
+            alt="Logo Panyeppen"
+            className="w-10 h-10 rounded-xl object-contain bg-white/95 p-1 border border-gold-400/50 shrink-0 shadow-sm"
           />
           <div className="min-w-0">
             <div className="font-bold text-base tracking-tight text-white truncate">
