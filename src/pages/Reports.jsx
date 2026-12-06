@@ -370,6 +370,7 @@ export default function Reports() {
                             <Badge
                               tone={
                                 log.action === 'DRAW_CORRECTION' ||
+                                log.action === 'DRAW_RESET' ||
                                 log.action === 'CATEGORY_CASCADE_DELETE'
                                   ? 'red'
                                   : log.action === 'DRAW_SUCCESS'

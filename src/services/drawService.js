@@ -553,3 +553,141 @@ export async function applyDrawCorrection(drawResultId, rawInput) {
     }
   );
 }
+
+/**
+ * Mereset hasil pengundian (per kategori atau semua kategori) secara transaksional.
+ * Semua hasil yang dibatalkan tetap dicatat ke drawHistory dan auditLogs,
+ * dan seluruh peserta yang terpengaruh dikembalikan ke status PENDING.
+ */
+export async function resetDrawResults({ categoryId = 'ALL', reason = '' } = {}) {
+  const normalizedReason = String(reason || '').trim();
+  if (normalizedReason.length < 5) {
+    const err = new Error('Alasan reset wajib diisi (minimal 5 karakter) untuk keperluan audit.');
+    err.validationErrors = { reason: err.message };
+    throw err;
+  }
+
+  return withDrawLock(categoryId === 'ALL' ? '__RESET_ALL__' : categoryId, async () => {
+    const now = nowISO();
+
+    return db.transaction(
+      'rw',
+      db.categories,
+      db.participants,
+      db.drawResults,
+      db.drawHistory,
+      db.auditLogs,
+      db.settings,
+      async () => {
+        const isAll = !categoryId || categoryId === 'ALL';
+        const targetCategory = isAll ? null : await db.categories.get(categoryId);
+        if (!isAll && !targetCategory) {
+          throw new Error('Kategori yang dipilih untuk direset tidak ditemukan.');
+        }
+
+        const [targetResults, allParticipants, allCategories, settings] = await Promise.all([
+          isAll
+            ? db.drawResults.toArray()
+            : db.drawResults.where('categoryId').equals(categoryId).toArray(),
+          isAll
+            ? db.participants.toArray()
+            : db.participants.where('categoryId').equals(categoryId).toArray(),
+          db.categories.toArray(),
+          db.settings.get(DEFAULT_SETTINGS.id),
+        ]);
+
+        const drawnParticipantsWithoutResult = allParticipants.filter(
+          (p) => p.status === PARTICIPANT_STATUS.DRAWN
+        );
+
+        if (targetResults.length === 0 && drawnParticipantsWithoutResult.length === 0) {
+          throw new Error('Tidak ada hasil pengundian aktif yang dapat direset.');
+        }
+
+        const operatorName = settings?.operatorName || DEFAULT_SETTINGS.operatorName;
+        const participantMap = new Map(allParticipants.map((p) => [p.id, p]));
+        const categoryMap = new Map(allCategories.map((c) => [c.id, c]));
+
+        const historyEntries = targetResults.map((dr) => {
+          const p = participantMap.get(dr.participantId);
+          const c = categoryMap.get(dr.categoryId);
+          return {
+            id: generateUUID(),
+            originalDrawResultId: dr.id,
+            participantId: dr.participantId,
+            participantName: p?.name || '(Tidak diketahui)',
+            participantInstitution: p?.institution || '',
+            registrationNumber: p?.registrationNumber || null,
+            categoryId: dr.categoryId,
+            categoryName: c?.name || 'Kategori Tidak Dikenal',
+            sequenceNumber: dr.sequenceNumber,
+            drawnAt: dr.drawnAt,
+            drawnBy: dr.drawnBy,
+            status: 'CANCELLED',
+            correctionType: 'RESET_RESULTS',
+            reason: normalizedReason,
+            correctedAt: now,
+            correctedBy: operatorName,
+            beforeData: {
+              drawResult: dr,
+              participantStatus: PARTICIPANT_STATUS.DRAWN,
+            },
+            afterData: {
+              drawResult: null,
+              participantStatus: PARTICIPANT_STATUS.PENDING,
+            },
+          };
+        });
+
+        if (historyEntries.length > 0) {
+          await db.drawHistory.bulkAdd(historyEntries);
+        }
+
+        if (targetResults.length > 0) {
+          await db.drawResults.bulkDelete(targetResults.map((r) => r.id));
+        }
+
+        const affectedParticipantIds = new Set([
+          ...targetResults.map((r) => r.participantId),
+          ...drawnParticipantsWithoutResult.map((p) => p.id),
+        ]);
+
+        for (const participantId of affectedParticipantIds) {
+          await db.participants.update(participantId, {
+            status: PARTICIPANT_STATUS.PENDING,
+            updatedAt: now,
+          });
+        }
+
+        const scopeLabel = isAll
+          ? 'Seluruh Kategori'
+          : `${targetCategory.name} (${targetCategory.code})`;
+
+        await db.auditLogs.add(
+          buildAuditEntry({
+            action: AUDIT_ACTIONS.DRAW_RESET,
+            entityType: 'drawResult',
+            entityId: isAll ? 'ALL' : categoryId,
+            description: `Reset hasil pengundian (${scopeLabel}): ${targetResults.length} hasil dibatalkan & ${affectedParticipantIds.size} peserta dikembalikan ke PENDING. Alasan: ${normalizedReason}`,
+            metadata: {
+              scope: isAll ? 'ALL' : 'CATEGORY',
+              categoryId: isAll ? null : categoryId,
+              categoryName: targetCategory?.name || null,
+              resetResultsCount: targetResults.length,
+              resetParticipantsCount: affectedParticipantIds.size,
+              reason: normalizedReason,
+              operator: operatorName,
+            },
+            createdAt: now,
+          })
+        );
+
+        return {
+          resetCount: targetResults.length,
+          resetParticipantsCount: affectedParticipantIds.size,
+          scopeLabel,
+        };
+      }
+    );
+  });
+}

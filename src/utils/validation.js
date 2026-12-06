@@ -167,7 +167,7 @@ export function validateBackupData(data) {
     return { valid: false, errors: ['Format JSON backup tidak valid (bukan objek JSON).'] };
   }
 
-  if (data.appName !== APP_NAME) {
+  if (data.appName !== APP_NAME && data.appName !== 'Panyeppen Spin') {
     errors.push(`File backup bukan berasal dari aplikasi ${APP_NAME}.`);
   }
 

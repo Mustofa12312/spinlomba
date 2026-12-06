@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   History,
   Printer,
+  RotateCcw,
   Search,
   Wrench,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import Badge from '../components/ui/Badge.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import ResultDetailModal from '../components/results/ResultDetailModal.jsx';
 import CorrectionModal from '../components/results/CorrectionModal.jsx';
+import ResetResultsModal from '../components/results/ResetResultsModal.jsx';
 
 export default function DrawResults() {
   const navigate = useNavigate();
@@ -43,6 +45,7 @@ export default function DrawResults() {
 
   const [detailResult, setDetailResult] = useState(null);
   const [correctingResult, setCorrectingResult] = useState(null);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   const resultsQuery = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []);
   const loadingResults = resultsQuery === undefined;
@@ -153,6 +156,14 @@ export default function DrawResults() {
             disabled={results.length === 0}
           >
             Export Excel
+          </Button>
+          <Button
+            variant="danger"
+            icon={RotateCcw}
+            onClick={() => setResetModalOpen(true)}
+            disabled={results.length === 0}
+          >
+            Reset Hasil
           </Button>
           <Button icon={Disc3} onClick={() => navigate('/spinner')}>
             Halaman Spinner
@@ -442,6 +453,14 @@ export default function DrawResults() {
         categories={categories}
         participants={participants}
         onClose={() => setCorrectingResult(null)}
+      />
+
+      <ResetResultsModal
+        isOpen={resetModalOpen}
+        onClose={() => setResetModalOpen(false)}
+        categories={categories}
+        results={results}
+        defaultCategoryId={categoryFilter}
       />
     </div>
   );
