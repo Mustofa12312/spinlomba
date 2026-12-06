@@ -73,6 +73,28 @@ export default function Spinner() {
     }
   };
 
+  const activeCat = spinner.activeCategory;
+  const canSpin =
+    !loadingCategories &&
+    categories.length > 0 &&
+    Boolean(activeCat) &&
+    spinner.pendingParticipants.length > 0 &&
+    !spinner.isSpinning;
+
+  // Pintasan keyboard Spasi untuk memicu Spin saat fokus tidak berada di input/tombol
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      if (!canSpin || showWinnerModal) return;
+      const tag = document.activeElement?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) return;
+      e.preventDefault();
+      startSpin();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canSpin, showWinnerModal, startSpin]);
+
   if (loadingCategories) {
     return <div className="p-10 text-center text-sm text-slate-500">Memuat Spinner...</div>;
   }
@@ -91,26 +113,6 @@ export default function Spinner() {
       />
     );
   }
-
-  const activeCat = spinner.activeCategory;
-  const canSpin =
-    Boolean(activeCat) &&
-    spinner.pendingParticipants.length > 0 &&
-    !spinner.isSpinning;
-
-  // Pintasan keyboard Spasi untuk memicu Spin saat fokus tidak berada di input/tombol
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.code !== 'Space' || e.repeat) return;
-      if (!canSpin || showWinnerModal) return;
-      const tag = document.activeElement?.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) return;
-      e.preventDefault();
-      startSpin();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canSpin, showWinnerModal, startSpin]);
 
   return (
     <div className="space-y-6">
