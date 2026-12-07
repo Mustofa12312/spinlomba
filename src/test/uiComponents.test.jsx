@@ -184,7 +184,7 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
 
     const user = userEvent.setup();
     window.history.pushState({}, '', '/participants');
-    render(<App />);
+    const { unmount } = render(<App />);
 
     await waitFor(() => {
       expect(screen.getByText('Peserta Massal 1')).toBeInTheDocument();
@@ -198,6 +198,7 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Belum ada peserta terdaftar/i)).toBeInTheDocument();
     });
+    unmount();
 
     // Uji rute Layar Proyektor tanpa sidebar admin
     window.history.pushState({}, '', '/projector');

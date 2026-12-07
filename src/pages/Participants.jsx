@@ -81,12 +81,16 @@ export default function Participants() {
 
   // Bersihkan pilihan yang sudah tidak ada atau sudah berubah status ke DRAWN
   useEffect(() => {
-    const pendingSet = new Set(
-      participants
-        .filter((p) => p.status === PARTICIPANT_STATUS.PENDING)
-        .map((p) => p.id)
-    );
-    setSelectedIds((prev) => prev.filter((id) => pendingSet.has(id)));
+    setSelectedIds((prev) => {
+      if (prev.length === 0) return prev;
+      const pendingSet = new Set(
+        participants
+          .filter((p) => p.status === PARTICIPANT_STATUS.PENDING)
+          .map((p) => p.id)
+      );
+      const next = prev.filter((id) => pendingSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
   }, [participants]);
 
   const pagePendingIds = useMemo(
