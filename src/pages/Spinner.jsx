@@ -35,6 +35,7 @@ export default function Spinner() {
   const { categories, loading: loadingCategories } = useCategories();
   const allActiveDrawResults = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []) || [];
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [showPanelInFocus, setShowPanelInFocus] = useState(false);
 
   const spinner = useSpinner(categories, settings);
   const {
@@ -88,9 +89,14 @@ export default function Spinner() {
     spinner.pendingParticipants.length > 0 &&
     !spinner.isSpinning;
 
-  // Pintasan keyboard Spasi untuk memicu Spin saat fokus tidak berada di input/tombol
+  // Pintasan keyboard Spasi untuk memicu Spin dan Esc untuk keluar dari Mode Fokus
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && focusMode && !showWinnerModal && !resetModalOpen) {
+        setFocusMode?.(false);
+        setShowPanelInFocus(false);
+        return;
+      }
       if (e.code !== 'Space' || e.repeat) return;
       if (!canSpin || showWinnerModal) return;
       const tag = document.activeElement?.tagName;
@@ -100,7 +106,7 @@ export default function Spinner() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canSpin, showWinnerModal, startSpin]);
+  }, [canSpin, focusMode, resetModalOpen, setFocusMode, showWinnerModal, startSpin]);
 
   if (loadingCategories) {
     return <div className="p-10 text-center text-sm text-slate-500">Memuat Spinner...</div>;
@@ -122,9 +128,13 @@ export default function Spinner() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={focusMode ? 'space-y-3' : 'space-y-6'}>
       {/* Top Bar: Event Title + Category Selector */}
-      <div className="card-surface bg-white border border-slate-200/80 rounded-2xl p-5 shadow-soft flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div
+        className={`card-surface bg-white border border-slate-200/80 rounded-2xl shadow-soft flex flex-col xl:flex-row xl:items-center justify-between gap-4 ${
+          focusMode ? 'px-5 py-3.5' : 'p-5'
+        }`}
+      >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="gold">{settings.eventSubtitle}</Badge>
@@ -183,7 +193,7 @@ export default function Spinner() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               variant="outlineEmerald"
               size="md"
@@ -200,14 +210,30 @@ export default function Spinner() {
             >
               Layar Proyektor
             </Button>
+            {focusMode && (
+              <Button
+                variant={showPanelInFocus ? 'primary' : 'secondary'}
+                size="md"
+                icon={Users}
+                onClick={() => setShowPanelInFocus((v) => !v)}
+                className="py-2.5"
+              >
+                {showPanelInFocus ? 'Sembunyikan Daftar' : 'Daftar Peserta'}
+              </Button>
+            )}
             {setFocusMode && (
               <Button
                 variant={focusMode ? 'primary' : 'secondary'}
                 size="md"
                 icon={focusMode ? Minimize2 : Maximize2}
-                onClick={() => setFocusMode((v) => !v)}
-                className="hidden lg:inline-flex py-2.5"
-                title="Sembunyikan sidebar sementara agar roda Spinner lebih fokus"
+                onClick={() => {
+                  setFocusMode((v) => {
+                    if (v) setShowPanelInFocus(false);
+                    return !v;
+                  });
+                }}
+                className="py-2.5"
+                title="Perbesar tampilan roda Spinner dan sembunyikan navigasi"
               >
                 {focusMode ? 'Keluar Fokus' : 'Mode Fokus'}
               </Button>
@@ -219,8 +245,8 @@ export default function Spinner() {
       {/* Main Stage */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Wheel Stage */}
-        <div className="xl:col-span-7">
-          <Card bodyClassName="p-5 sm:p-7">
+        <div className={focusMode && !showPanelInFocus ? 'xl:col-span-12' : 'xl:col-span-7'}>
+          <Card bodyClassName={focusMode ? 'p-4 sm:p-5' : 'p-5 sm:p-7'}>
             {/* Error Transaction Alert */}
             {spinner.phase === 'error' && spinner.errorMessage && (
               <div className="mb-5 p-4 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-3 text-sm text-red-800">
@@ -282,13 +308,20 @@ export default function Spinner() {
               </div>
             ) : (
               /* Active Wheel & Spin CTA */
-              <div className="space-y-6">
+              <div className={focusMode ? 'space-y-4' : 'space-y-6'}>
                 <SpinWheel
                   candidates={spinner.displayedCandidates}
                   rotationDeg={spinner.rotationDeg}
                   spinDurationMs={spinner.spinDurationMs}
                   isSpinning={spinner.isSpinning}
                   logoSrc={settings.eventLogo}
+                  sizeClass={
+                    focusMode
+                      ? showPanelInFocus
+                        ? 'max-w-[min(560px,calc(100vh-260px))]'
+                        : 'max-w-[min(660px,calc(100vh-260px))]'
+                      : 'max-w-[480px]'
+                  }
                   onAnimationComplete={spinner.handleWheelAnimationComplete}
                   onAnimationFailure={spinner.handleAnimationFailure}
                 />
@@ -301,7 +334,11 @@ export default function Spinner() {
                     disabled={!canSpin}
                     loading={spinner.isSpinning}
                     onClick={spinner.startSpin}
-                    className="min-w-[240px] py-3.5 text-base tracking-wide shadow-gold"
+                    className={
+                      focusMode
+                        ? 'min-w-[290px] py-4 text-lg tracking-wide shadow-gold'
+                        : 'min-w-[240px] py-3.5 text-base tracking-wide shadow-gold'
+                    }
                   >
                     {spinner.isSpinning ? 'SEDANG MENGUNDI...' : 'MULAI SPIN'}
                   </Button>
@@ -356,13 +393,15 @@ export default function Spinner() {
         </div>
 
         {/* Candidate Queue & Drawn List */}
-        <div className="xl:col-span-5">
-          <CandidateListPanel
-            categoryId={spinner.selectedCategoryId}
-            pendingParticipants={spinner.pendingParticipants}
-            drawnParticipants={spinner.drawnParticipants}
-          />
-        </div>
+        {(!focusMode || showPanelInFocus) && (
+          <div className="xl:col-span-5">
+            <CandidateListPanel
+              categoryId={spinner.selectedCategoryId}
+              pendingParticipants={spinner.pendingParticipants}
+              drawnParticipants={spinner.drawnParticipants}
+            />
+          </div>
+        )}
       </div>
 
       <WinnerResultModal

@@ -145,13 +145,14 @@ export default function ProjectorView({ settings }) {
                   </p>
                 </div>
               ) : (
-                <div className="w-full max-w-[500px]">
+                <div className="w-full max-w-[min(680px,74vh)]">
                   <SpinWheel
                     candidates={stage.displayedCandidates || []}
                     rotationDeg={stage.rotationDeg || 0}
                     spinDurationMs={stage.spinDurationMs || 4500}
                     isSpinning={Boolean(stage.isSpinning)}
                     logoSrc={settings?.eventLogo || DEFAULT_LOGO_PATH}
+                    sizeClass="max-w-[min(680px,74vh)]"
                   />
                 </div>
               )}

@@ -74,6 +74,7 @@ export default function SpinWheel({
   spinDurationMs = 4500,
   isSpinning = false,
   logoSrc = DEFAULT_LOGO_PATH,
+  sizeClass = 'max-w-[450px]',
   onAnimationComplete,
   onAnimationFailure,
 }) {
@@ -104,14 +105,14 @@ export default function SpinWheel({
       : count <= 12
         ? 12
         : count <= 24
-          ? 10
+          ? 10.5
           : count <= 40
-            ? 8
+            ? 8.5
             : count <= 64
               ? 6.5
               : 5;
 
-  const maxLabelChars = count <= 8 ? 20 : count <= 20 ? 16 : count <= 40 ? 13 : 10;
+  const maxLabelChars = count <= 8 ? 22 : count <= 24 ? 17 : count <= 40 ? 14 : 11;
 
   // Titik ornamen di bingkai roda
   const rimDots = Array.from({ length: 24 }, (_, idx) => {
@@ -121,7 +122,9 @@ export default function SpinWheel({
 
   return (
     <WheelErrorBoundary onError={onAnimationFailure}>
-      <div className="relative w-full max-w-[450px] aspect-square mx-auto select-none flex items-center justify-center">
+      <div
+        className={`relative w-full ${sizeClass} aspect-square mx-auto select-none flex items-center justify-center`}
+      >
         {/* Pointer Statis di Puncak (Posisi 12 Jam) */}
         <div
           className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 drop-shadow-lg pointer-events-none"
@@ -285,7 +288,7 @@ export default function SpinWheel({
         </motion.div>
 
         {/* Medali Tengah Roda */}
-        <div className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-4 border-gold-400 shadow-lg flex items-center justify-center z-10 pointer-events-none p-2">
+        <div className="absolute w-[18%] h-[18%] min-w-[68px] min-h-[68px] max-w-[116px] max-h-[116px] rounded-full bg-white border-4 border-gold-400 shadow-lg flex items-center justify-center z-10 pointer-events-none p-2">
           <img
             src={logoSrc || DEFAULT_LOGO_PATH}
             alt="Panyeppen"
