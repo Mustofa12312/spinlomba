@@ -346,4 +346,46 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
     });
     expect(screen.getByRole('heading', { name: /Zona Reset Simulasi & Panggung/i })).toBeInTheDocument();
   });
+
+  it('Maqro Teks Arab otomatis RTL & Nama Kitab Seragam terisi otomatis di nomor berikutnya', async () => {
+    await createCategory({ code: 'ARB', name: 'Musabaqoh Qiroatul Kitab' });
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/maqro');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Buat Slot 1–30 Otomatis/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Buat Slot 1–30 Otomatis/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Buka Maqro nomor 30' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Kelola Fasal 1–30/i }));
+    const row1 = await waitFor(() => screen.getByText('#1').closest('tr'));
+    await user.click(within(row1).getByRole('button', { name: /Ubah/i }));
+
+    const dialog1 = screen.getByRole('dialog');
+    const kitabInput = within(dialog1).getByLabelText(/Nama Kitab/i);
+    const fromInput = within(dialog1).getByLabelText(/Dari Fasal/i);
+    const toInput = within(dialog1).getByLabelText(/Sampai Fasal/i);
+
+    await user.type(kitabInput, 'فتح القريب');
+    await user.type(fromInput, 'رابعها : (مسح بعض رأسه) (و)');
+    await user.type(toInput, 'فصل في سنن الوضوء');
+
+    expect(kitabInput).toHaveAttribute('dir', 'rtl');
+    expect(fromInput).toHaveAttribute('dir', 'rtl');
+    expect(toInput).toHaveAttribute('dir', 'rtl');
+    expect(within(dialog1).getByText(/Pratinjau Tampilan Teks Arab/i)).toBeInTheDocument();
+
+    // Centang otomatis isi ke slot kosong seharusnya aktif, simpan #1 -> slot #2 ikut terisi Nama Kitab
+    await user.click(within(dialog1).getByRole('button', { name: /Simpan Materi Fasal/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const row2 = screen.getByText('#2').closest('tr');
+    expect(within(row2).getByText('فتح القريب')).toBeInTheDocument();
+  });
 });

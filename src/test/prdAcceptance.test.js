@@ -31,6 +31,7 @@ import {
   validateMaqroImportRows,
 } from '../services/excelService.js';
 import {
+  applyKitabNameToCategory,
   bulkImportMaqroTopics,
   generateMaqroSlots,
   getMaqroTopicsByCategory,
@@ -41,6 +42,7 @@ import {
   shuffleMaqroContents,
   upsertMaqroTopic,
 } from '../services/maqroService.js';
+import { hasArabicScript, resolveTextDirection } from '../utils/arabic.js';
 import {
   createBackupPayload,
   parseAndValidateBackupFile,
@@ -826,5 +828,41 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
     const v1Restore = await restoreFromBackupData(v1Check.data, { sourceFileName: 'legacy_v1.json' });
     expect(v1Restore.kitabTopicsCount).toBe(0);
     expect(v1Restore.categoriesCount).toBe(1);
+  });
+
+  it('Teks Arab RTL, multi-baris panjang, dan penerapan Nama Kitab seragam 1–30', async () => {
+    expect(hasArabicScript('رابعها : (مسح بعض رأسه) (و)')).toBe(true);
+    expect(resolveTextDirection('رابعها : (مسح بعض رأسه) (و)')).toBe('rtl');
+    expect(resolveTextDirection('Fathul Qorib')).toBe('ltr');
+
+    const cat = await createCategory({ code: 'ARB', name: 'Kitab Kuning Arab' });
+    await generateMaqroSlots(cat.id, { count: 30 });
+
+    const longArabic =
+      'فصل في فروض الوضوء وهي ستة أشياء:\nالأول: النية عند غسل الوجه\nرابعها : (مسح بعض رأسه) (و) غسل رجليه إلى الكعبين';
+    await upsertMaqroTopic({
+      categoryId: cat.id,
+      slotNumber: 1,
+      kitabName: 'فتح القريب (Fathul Qorib)',
+      fromFasal: longArabic,
+      toFasal: 'فصل في سنن الوضوء وهي عشرة أشياء',
+      applyKitabToEmptySlots: true,
+    });
+
+    const slotsAfterFirst = await getMaqroTopicsByCategory(cat.id);
+    expect(slotsAfterFirst[0].fromFasal).toContain('\n');
+    expect(slotsAfterFirst.every((t) => t.kitabName === 'فتح القريب (Fathul Qorib)')).toBe(true);
+
+    // Buka slot #1 lalu uji applyKitabNameToCategory tidak mengubah slot yang sudah terkunci
+    await openMaqroSlot({ categoryId: cat.id, slotNumber: 1 });
+    const batchRes = await applyKitabNameToCategory({
+      categoryId: cat.id,
+      kitabName: 'فتح المعين',
+      onlyEmpty: false,
+    });
+    expect(batchRes.updatedCount).toBe(29);
+    const updatedTopics = await getMaqroTopicsByCategory(cat.id);
+    expect(updatedTopics[0].kitabName).toBe('فتح القريب (Fathul Qorib)');
+    expect(updatedTopics[1].kitabName).toBe('فتح المعين');
   });
 });

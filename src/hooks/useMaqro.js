@@ -179,7 +179,7 @@ export function useMaqro(categories = [], settings = {}) {
         ...payload,
         categoryId: selectedCategoryId,
       });
-      toast.success(`Maqro #${saved.slotNumber} (${saved.kitabName}) berhasil disimpan.`);
+      toast.success(`Maqro #${saved.slotNumber} — ${saved.kitabName} berhasil disimpan.`);
       return saved;
     },
     [selectedCategoryId]

@@ -17,7 +17,7 @@
   font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Noto Naskh Arabic', serif;
   line-height: 1.9;
   letter-spacing: 0;
-  unicode-bidi: plaintext;
+  unicode-bidi: isolate;
 }
 
 /* Preferensi Tema */

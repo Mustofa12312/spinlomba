@@ -182,8 +182,7 @@ export default function MaqroTopicModal({
               className="mt-0.5 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600"
             />
             <span>
-              Terapkan <strong>Nama Kitab</strong> ini ke semua nomor lain (1–30) yang masih kosong
-              agar tidak perlu mengetik ulang.
+              Terapkan ke semua nomor lain (1–30) yang masih kosong agar tidak perlu mengetik ulang.
             </span>
           </label>
         )}

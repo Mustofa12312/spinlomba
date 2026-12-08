@@ -20,7 +20,9 @@ export function TextInput({
       )}
       <input
         id={inputId}
-        className={`w-full px-3.5 py-2 text-sm bg-white border rounded-xl transition-colors focus:outline-none focus:ring-2 ${
+        className={`w-full px-3.5 py-2 ${
+          inputClassName.includes('text-') ? '' : 'text-sm'
+        } bg-white border rounded-xl transition-colors focus:outline-none focus:ring-2 ${
           error
             ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
             : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-100'
@@ -90,7 +92,9 @@ export function TextAreaInput({
       <textarea
         id={inputId}
         rows={rows}
-        className={`w-full px-3.5 py-2 text-sm bg-white border rounded-xl transition-colors focus:outline-none focus:ring-2 ${
+        className={`w-full px-3.5 py-2 ${
+          inputClassName.includes('text-') ? '' : 'text-sm'
+        } bg-white border rounded-xl transition-colors focus:outline-none focus:ring-2 ${
           error
             ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
             : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-100'
