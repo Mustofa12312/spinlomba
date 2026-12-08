@@ -158,9 +158,11 @@ export async function updateCategory(id, input) {
 }
 
 export async function getCategoryDependencies(id) {
-  const [participants, drawResults] = await Promise.all([
+  const [participants, drawResults, kitabTopics, topicSelections] = await Promise.all([
     db.participants.where('categoryId').equals(id).toArray(),
     db.drawResults.where('categoryId').equals(id).toArray(),
+    db.kitabTopics.where('categoryId').equals(id).toArray(),
+    db.topicSelections.where('categoryId').equals(id).toArray(),
   ]);
 
   const pendingCount = participants.filter((p) => p.status === PARTICIPANT_STATUS.PENDING).length;
@@ -171,7 +173,10 @@ export async function getCategoryDependencies(id) {
     pendingCount,
     drawnCount,
     drawResultCount: drawResults.length,
-    hasDependencies: participants.length > 0 || drawResults.length > 0,
+    kitabTopicsCount: kitabTopics.length,
+    topicSelectionsCount: topicSelections.length,
+    hasDependencies:
+      participants.length > 0 || drawResults.length > 0 || topicSelections.length > 0,
   };
 }
 
@@ -188,6 +193,8 @@ export async function deleteCategory(id, { cascade = false, confirmCode = '', re
     db.participants,
     db.drawResults,
     db.drawHistory,
+    db.kitabTopics,
+    db.topicSelections,
     db.auditLogs,
     async () => {
       const category = await db.categories.get(id);
@@ -195,13 +202,17 @@ export async function deleteCategory(id, { cascade = false, confirmCode = '', re
         throw new Error('Kategori tidak ditemukan.');
       }
 
-      const participants = await db.participants.where('categoryId').equals(id).toArray();
-      const drawResults = await db.drawResults.where('categoryId').equals(id).toArray();
+      const [participants, drawResults, topicSelections] = await Promise.all([
+        db.participants.where('categoryId').equals(id).toArray(),
+        db.drawResults.where('categoryId').equals(id).toArray(),
+        db.topicSelections.where('categoryId').equals(id).toArray(),
+      ]);
 
-      const hasRelations = participants.length > 0 || drawResults.length > 0;
+      const hasRelations =
+        participants.length > 0 || drawResults.length > 0 || topicSelections.length > 0;
       if (hasRelations && !cascade) {
         throw new Error(
-          `Kategori "${category.name}" memiliki ${participants.length} peserta dan ${drawResults.length} hasil pengundian sehingga tidak dapat dihapus langsung.`
+          `Kategori "${category.name}" memiliki ${participants.length} peserta, ${drawResults.length} hasil pengundian, dan ${topicSelections.length} riwayat Maqro sehingga tidak dapat dihapus langsung.`
         );
       }
 
@@ -241,6 +252,8 @@ export async function deleteCategory(id, { cascade = false, confirmCode = '', re
 
         await db.drawResults.where('categoryId').equals(id).delete();
         await db.participants.where('categoryId').equals(id).delete();
+        await db.topicSelections.where('categoryId').equals(id).delete();
+        await db.kitabTopics.where('categoryId').equals(id).delete();
         await db.categories.delete(id);
 
         await db.auditLogs.add(
@@ -267,6 +280,7 @@ export async function deleteCategory(id, { cascade = false, confirmCode = '', re
         };
       }
 
+      await db.kitabTopics.where('categoryId').equals(id).delete();
       await db.categories.delete(id);
       await db.auditLogs.add(
         buildAuditEntry({
