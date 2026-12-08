@@ -4,12 +4,20 @@
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Amiri', ui-sans-serif, system-ui, sans-serif;
   }
 
   body {
     @apply bg-[#F6F8F7] text-slate-800;
   }
+}
+
+/* Tipografi Naskh Klasik (Amiri Offline) untuk Teks Arab Kitab Kuning */
+.font-arabic {
+  font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  line-height: 1.9;
+  letter-spacing: 0;
+  unicode-bidi: plaintext;
 }
 
 /* Preferensi Tema */

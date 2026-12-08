@@ -12,6 +12,17 @@ export function normalizeText(value) {
   return String(value).trim().replace(/\s+/g, ' ');
 }
 
+export function normalizeMultilineText(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim().replace(/[ \t]+/g, ' '))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function normalizeCategoryCode(code) {
   return normalizeText(code).toUpperCase();
 }
@@ -393,9 +404,9 @@ export function validateMaqroTopicInput({ slotNumber, kitabName, fromFasal, toFa
   const errors = {};
   const parsedSlot = Number(slotNumber);
   const normalizedKitab = normalizeText(kitabName);
-  const normalizedFrom = normalizeText(fromFasal);
-  const normalizedTo = normalizeText(toFasal);
-  const normalizedNotes = normalizeText(notes);
+  const normalizedFrom = normalizeMultilineText(fromFasal);
+  const normalizedTo = normalizeMultilineText(toFasal);
+  const normalizedNotes = normalizeMultilineText(notes);
 
   if (!Number.isInteger(parsedSlot) || parsedSlot < 1 || parsedSlot > 500) {
     errors.slotNumber = 'Nomor kartu Maqro harus berupa bilangan bulat antara 1 sampai 500.';
@@ -403,24 +414,24 @@ export function validateMaqroTopicInput({ slotNumber, kitabName, fromFasal, toFa
 
   if (!normalizedKitab) {
     errors.kitabName = 'Nama kitab wajib diisi (contoh: Fathul Qorib).';
-  } else if (normalizedKitab.length > 150) {
-    errors.kitabName = 'Nama kitab maksimal 150 karakter.';
+  } else if (normalizedKitab.length > 200) {
+    errors.kitabName = 'Nama kitab maksimal 200 karakter.';
   }
 
   if (!normalizedFrom) {
     errors.fromFasal = 'Fasal awal wajib diisi (contoh: Fasal Syarat Wajib Sholat).';
-  } else if (normalizedFrom.length > 200) {
-    errors.fromFasal = 'Fasal awal maksimal 200 karakter.';
+  } else if (normalizedFrom.length > 1500) {
+    errors.fromFasal = 'Fasal awal maksimal 1500 karakter.';
   }
 
   if (!normalizedTo) {
     errors.toFasal = 'Batas fasal akhir wajib diisi (contoh: Fasal Rukun Sholat).';
-  } else if (normalizedTo.length > 200) {
-    errors.toFasal = 'Batas fasal akhir maksimal 200 karakter.';
+  } else if (normalizedTo.length > 1500) {
+    errors.toFasal = 'Batas fasal akhir maksimal 1500 karakter.';
   }
 
-  if (normalizedNotes.length > 500) {
-    errors.notes = 'Keterangan maksimal 500 karakter.';
+  if (normalizedNotes.length > 1000) {
+    errors.notes = 'Keterangan maksimal 1000 karakter.';
   }
 
   return {

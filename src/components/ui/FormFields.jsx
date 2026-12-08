@@ -7,6 +7,7 @@ export function TextInput({
   error = '',
   hint = '',
   className = '',
+  inputClassName = '',
   ...props
 }) {
   const inputId = id || props.name;
@@ -23,7 +24,7 @@ export function TextInput({
           error
             ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
             : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-100'
-        } disabled:bg-slate-100 disabled:text-slate-500`}
+        } disabled:bg-slate-100 disabled:text-slate-500 ${inputClassName}`}
         {...props}
       />
       {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
@@ -75,6 +76,7 @@ export function TextAreaInput({
   hint = '',
   rows = 3,
   className = '',
+  inputClassName = '',
   ...props
 }) {
   const inputId = id || props.name;
@@ -92,7 +94,7 @@ export function TextAreaInput({
           error
             ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
             : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-100'
-        } disabled:bg-slate-100 disabled:text-slate-500`}
+        } disabled:bg-slate-100 disabled:text-slate-500 ${inputClassName}`}
         {...props}
       />
       {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
