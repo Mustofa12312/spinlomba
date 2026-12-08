@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Save } from 'lucide-react';
-import Modal from '../components/ui/Modal.jsx';
-import Button from '../components/ui/Button.jsx';
-import { TextAreaInput, TextInput } from '../components/ui/FormFields.jsx';
+import Modal from '../ui/Modal.jsx';
+import Button from '../ui/Button.jsx';
+import { TextAreaInput, TextInput } from '../ui/FormFields.jsx';
 import { validateMaqroTopicInput } from '../../utils/validation.js';
 
 export default function MaqroTopicModal({
