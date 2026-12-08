@@ -186,9 +186,9 @@ export function useMaqro(categories = [], settings = {}) {
   const openSlot = useCallback(
     async (topic) => {
       if (!topic || isOpeningSlot) return null;
-      if (lockAfterOpen && topic.status === TOPIC_STATUS.OPENED) {
+      if (topic.status === TOPIC_STATUS.OPENED) {
         if (settings?.soundEnabled) playErrorSound();
-        toast.error(`Nomor #${topic.slotNumber} sudah dibuka oleh peserta sebelumnya.`);
+        toast.error(`Nomor #${topic.slotNumber} sudah dibuka dan tidak bisa dibuka lagi.`);
         return null;
       }
 
@@ -200,7 +200,6 @@ export function useMaqro(categories = [], settings = {}) {
         const res = await openMaqroSlot({
           topicId: topic.id,
           participantId: selectedParticipantId || null,
-          lockAfterOpen,
           operatorName: settings?.operatorName || 'Admin Panitia',
         });
 
@@ -226,7 +225,6 @@ export function useMaqro(categories = [], settings = {}) {
     },
     [
       isOpeningSlot,
-      lockAfterOpen,
       selectedParticipantId,
       settings?.operatorName,
       settings?.soundEnabled,

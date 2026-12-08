@@ -174,6 +174,12 @@ export async function upsertMaqroTopic({
     const target = existingById || existingBySlot;
 
     if (target) {
+      if (target.status === TOPIC_STATUS.OPENED) {
+        throw new Error(
+          `Nomor Maqro #${target.slotNumber} sudah dibuka di panggung dan terkunci. Reset pilihan terlebih dahulu untuk mengubah materinya.`
+        );
+      }
+
       const updated = {
         ...target,
         slotNumber: normalized.slotNumber,
@@ -436,9 +442,9 @@ export async function openMaqroSlot({
         throw new Error('Kategori Maqro tidak ditemukan.');
       }
 
-      if (lockAfterOpen && topic.status === TOPIC_STATUS.OPENED) {
+      if (topic.status === TOPIC_STATUS.OPENED) {
         throw new Error(
-          `Nomor Maqro #${topic.slotNumber} sudah dibuka sebelumnya dan sedang terkunci.`
+          `Nomor Maqro #${topic.slotNumber} sudah dibuka sebelumnya dan tidak bisa dibuka lagi.`
         );
       }
 
@@ -454,7 +460,7 @@ export async function openMaqroSlot({
 
       const updatedTopic = {
         ...topic,
-        status: lockAfterOpen ? TOPIC_STATUS.OPENED : topic.status,
+        status: TOPIC_STATUS.OPENED,
         openedAt: now,
         openedByParticipantId: participant?.id || topic.openedByParticipantId || null,
         openedCount: (topic.openedCount || 0) + 1,
@@ -477,7 +483,7 @@ export async function openMaqroSlot({
         fromFasal: topic.fromFasal || '',
         toFasal: topic.toFasal || '',
         notes: topic.notes || '',
-        lockApplied: Boolean(lockAfterOpen),
+        lockApplied: true,
         selectedAt: now,
         operatorName: normalizeText(operatorName) || 'Admin Panitia',
       };
@@ -500,7 +506,7 @@ export async function openMaqroSlot({
           description: `${actorLabel} membuka Maqro #${topic.slotNumber} (${category.code}) — ${fasalSummary}`,
           metadata: {
             selection,
-            lockAfterOpen: Boolean(lockAfterOpen),
+            lockAfterOpen: true,
           },
           createdAt: now,
         })
