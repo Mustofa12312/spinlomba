@@ -4,6 +4,7 @@ import {
   CORRECTION_TYPES,
   PARTICIPANT_STATUS,
   SCHEMA_VERSION,
+  TOPIC_STATUS,
 } from './constants.js';
 
 export function normalizeText(value) {
@@ -298,6 +299,82 @@ export function validateBackupData(data) {
     }
   }
 
+  if (data.kitabTopics !== undefined && !Array.isArray(data.kitabTopics)) {
+    errors.push('Tabel "kitabTopics" harus berupa array.');
+  }
+  if (data.topicSelections !== undefined && !Array.isArray(data.topicSelections)) {
+    errors.push('Tabel "topicSelections" harus berupa array.');
+  }
+
+  const topicIds = new Set();
+  const categorySlotKeys = new Set();
+  if (Array.isArray(data.kitabTopics)) {
+    for (let i = 0; i < data.kitabTopics.length; i += 1) {
+      const topic = data.kitabTopics[i];
+      if (
+        !topic ||
+        typeof topic !== 'object' ||
+        !topic.id ||
+        !topic.categoryId ||
+        !Number.isInteger(topic.slotNumber) ||
+        topic.slotNumber < 1
+      ) {
+        errors.push(`Data Maqro kitab pada indeks ${i} tidak valid.`);
+        continue;
+      }
+      if (!categoryIds.has(topic.categoryId)) {
+        errors.push(
+          `Maqro nomor ${topic.slotNumber} merujuk kategori "${topic.categoryId}" yang tidak ada.`
+        );
+      }
+      if (
+        topic.status !== undefined &&
+        topic.status !== TOPIC_STATUS.CLOSED &&
+        topic.status !== TOPIC_STATUS.OPENED
+      ) {
+        errors.push(`Status Maqro nomor ${topic.slotNumber} tidak valid ("${topic.status}").`);
+      }
+      if (topicIds.has(topic.id)) {
+        errors.push(`Duplikasi ID Maqro "${topic.id}" pada file backup.`);
+      }
+      topicIds.add(topic.id);
+
+      const slotKey = `${topic.categoryId}::${topic.slotNumber}`;
+      if (categorySlotKeys.has(slotKey)) {
+        errors.push(`Duplikasi nomor Maqro #${topic.slotNumber} pada kategori "${topic.categoryId}".`);
+      }
+      categorySlotKeys.add(slotKey);
+    }
+  }
+
+  if (Array.isArray(data.topicSelections)) {
+    for (let i = 0; i < data.topicSelections.length; i += 1) {
+      const sel = data.topicSelections[i];
+      if (
+        !sel ||
+        typeof sel !== 'object' ||
+        !sel.id ||
+        !sel.categoryId ||
+        !sel.topicId ||
+        !Number.isInteger(sel.slotNumber) ||
+        sel.slotNumber < 1
+      ) {
+        errors.push(`Data riwayat pilihan Maqro pada indeks ${i} tidak valid.`);
+        continue;
+      }
+      if (!categoryIds.has(sel.categoryId)) {
+        errors.push(
+          `Riwayat pilihan Maqro #${sel.slotNumber} merujuk kategori "${sel.categoryId}" yang tidak ada.`
+        );
+      }
+      if (sel.participantId && !participantMap.has(sel.participantId)) {
+        errors.push(
+          `Riwayat pilihan Maqro #${sel.slotNumber} merujuk peserta "${sel.participantId}" yang tidak ditemukan.`
+        );
+      }
+    }
+  }
+
   if (
     data.settings !== undefined &&
     data.settings !== null &&
@@ -309,5 +386,52 @@ export function validateBackupData(data) {
   return {
     valid: errors.length === 0,
     errors,
+  };
+}
+
+export function validateMaqroTopicInput({ slotNumber, kitabName, fromFasal, toFasal, notes }) {
+  const errors = {};
+  const parsedSlot = Number(slotNumber);
+  const normalizedKitab = normalizeText(kitabName);
+  const normalizedFrom = normalizeText(fromFasal);
+  const normalizedTo = normalizeText(toFasal);
+  const normalizedNotes = normalizeText(notes);
+
+  if (!Number.isInteger(parsedSlot) || parsedSlot < 1 || parsedSlot > 500) {
+    errors.slotNumber = 'Nomor kartu Maqro harus berupa bilangan bulat antara 1 sampai 500.';
+  }
+
+  if (!normalizedKitab) {
+    errors.kitabName = 'Nama kitab wajib diisi (contoh: Fathul Qorib).';
+  } else if (normalizedKitab.length > 150) {
+    errors.kitabName = 'Nama kitab maksimal 150 karakter.';
+  }
+
+  if (!normalizedFrom) {
+    errors.fromFasal = 'Fasal awal wajib diisi (contoh: Fasal Syarat Wajib Sholat).';
+  } else if (normalizedFrom.length > 200) {
+    errors.fromFasal = 'Fasal awal maksimal 200 karakter.';
+  }
+
+  if (!normalizedTo) {
+    errors.toFasal = 'Batas fasal akhir wajib diisi (contoh: Fasal Rukun Sholat).';
+  } else if (normalizedTo.length > 200) {
+    errors.toFasal = 'Batas fasal akhir maksimal 200 karakter.';
+  }
+
+  if (normalizedNotes.length > 500) {
+    errors.notes = 'Keterangan maksimal 500 karakter.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    normalized: {
+      slotNumber: parsedSlot,
+      kitabName: normalizedKitab,
+      fromFasal: normalizedFrom,
+      toFasal: normalizedTo,
+      notes: normalizedNotes,
+    },
   };
 }

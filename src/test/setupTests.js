@@ -60,6 +60,8 @@ beforeEach(async () => {
     db.participants,
     db.drawResults,
     db.drawHistory,
+    db.kitabTopics,
+    db.topicSelections,
     db.auditLogs,
     db.settings,
     async () => {
@@ -68,6 +70,8 @@ beforeEach(async () => {
         db.participants.clear(),
         db.drawResults.clear(),
         db.drawHistory.clear(),
+        db.kitabTopics.clear(),
+        db.topicSelections.clear(),
         db.auditLogs.clear(),
         db.settings.clear(),
       ]);
