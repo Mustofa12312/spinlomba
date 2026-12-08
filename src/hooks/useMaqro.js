@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import toast from 'react-hot-toast';
 import db from '../database/db.js';
 import {
+  applyKitabNameToCategory,
   bulkImportMaqroTopics,
   generateMaqroSlots,
   openMaqroSlot,
@@ -123,6 +124,41 @@ export function useMaqro(categories = [], settings = {}) {
     const configured = topics.filter((t) => Boolean(t.kitabName && t.fromFasal && t.toFasal)).length;
     return { total, opened, closed, configured };
   }, [topics]);
+
+  const defaultCategoryKitab = useMemo(() => {
+    const freq = new Map();
+    for (const t of topics) {
+      const k = String(t.kitabName || '').trim();
+      if (!k) continue;
+      freq.set(k, (freq.get(k) || 0) + 1);
+    }
+    let bestKitab = '';
+    let bestCount = 0;
+    for (const [kitab, count] of freq.entries()) {
+      if (count > bestCount) {
+        bestCount = count;
+        bestKitab = kitab;
+      }
+    }
+    return bestKitab;
+  }, [topics]);
+
+  const applyKitabToCategory = useCallback(
+    async ({ kitabName, onlyEmpty = false }) => {
+      const res = await applyKitabNameToCategory({
+        categoryId: selectedCategoryId,
+        kitabName,
+        onlyEmpty,
+      });
+      toast.success(
+        res.updatedCount > 0
+          ? `Nama kitab "${kitabName}" diterapkan ke ${res.updatedCount} slot.`
+          : 'Semua slot tertutup sudah menggunakan nama kitab tersebut.'
+      );
+      return res;
+    },
+    [selectedCategoryId]
+  );
 
   const generateSlots = useCallback(
     async (options = {}) => {
@@ -348,6 +384,7 @@ export function useMaqro(categories = [], settings = {}) {
     setSelectedParticipantId,
     selectedParticipant,
     stats,
+    defaultCategoryKitab,
     revealingResult,
     setRevealingResult,
     showRevealModal,
@@ -356,6 +393,7 @@ export function useMaqro(categories = [], settings = {}) {
     isOpeningSlot,
     generateSlots,
     saveTopic,
+    applyKitabToCategory,
     importTopics,
     shuffleTopics,
     openSlot,

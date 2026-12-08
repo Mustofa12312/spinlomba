@@ -23,6 +23,7 @@ import toast from 'react-hot-toast';
 import { useCategories } from '../hooks/useCategories.js';
 import { useMaqro } from '../hooks/useMaqro.js';
 import { downloadMaqroTemplate, exportMaqroExcel } from '../services/excelService.js';
+import { getArabicTextProps, resolveTextDirection } from '../utils/arabic.js';
 import { TOPIC_STATUS } from '../utils/constants.js';
 import { formatDateTime } from '../utils/date.js';
 import Badge from '../components/ui/Badge.jsx';
@@ -58,6 +59,7 @@ export default function MaqroKitab() {
     selectedParticipantId,
     setSelectedParticipantId,
     stats,
+    defaultCategoryKitab,
     revealingResult,
     showRevealModal,
     setShowRevealModal,
@@ -65,6 +67,7 @@ export default function MaqroKitab() {
     isOpeningSlot,
     generateSlots,
     saveTopic,
+    applyKitabToCategory,
     importTopics,
     shuffleTopics,
     openSlot,
@@ -75,7 +78,12 @@ export default function MaqroKitab() {
   const [activeTab, setActiveTab] = useState('stage');
   const [slotCountInput, setSlotCountInput] = useState('30');
   const [defaultKitabInput, setDefaultKitabInput] = useState('');
+  const [applyingKitab, setApplyingKitab] = useState(false);
   const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    setDefaultKitabInput('');
+  }, [selectedCategoryId]);
   const [shuffling, setShuffling] = useState(false);
   const [editingTopic, setEditingTopic] = useState(null);
   const [topicModalOpen, setTopicModalOpen] = useState(false);
@@ -165,6 +173,22 @@ export default function MaqroKitab() {
       toast.error(err?.message || 'Gagal mengacak isi nomor Maqro.');
     } finally {
       setShuffling(false);
+    }
+  };
+
+  const handleApplyUniformKitab = async () => {
+    const targetKitab = defaultKitabInput.trim() || defaultCategoryKitab;
+    if (!targetKitab) {
+      toast.error('Ketik Nama Kitab terlebih dahulu (misal: Fathul Qorib atau فتح القريب).');
+      return;
+    }
+    setApplyingKitab(true);
+    try {
+      await applyKitabToCategory({ kitabName: targetKitab, onlyEmpty: false });
+    } catch (err) {
+      toast.error(err?.message || 'Gagal menerapkan nama kitab.');
+    } finally {
+      setApplyingKitab(false);
     }
   };
 
@@ -476,13 +500,29 @@ export default function MaqroKitab() {
                             </span>
                           </div>
 
-                          <div className="my-1.5 space-y-0.5">
-                            <p className="text-xs font-bold text-amber-200/90 truncate">
+                          <div className="my-1.5 space-y-1">
+                            <p
+                              {...getArabicTextProps(topic.kitabName, 'text-sm leading-snug')}
+                              className={`text-xs font-bold text-amber-200/90 truncate ${
+                                getArabicTextProps(topic.kitabName, 'text-sm leading-snug').className
+                              }`}
+                            >
                               {topic.kitabName || 'Kitab belum diisi'}
                             </p>
-                            <p className="text-[11px] text-emerald-100/80 line-clamp-2 leading-tight">
-                              {topic.fromFasal || '-'} → {topic.toFasal || '-'}
-                            </p>
+                            <div className="text-[11px] text-emerald-100/85 space-y-0.5 leading-tight">
+                              <p
+                                dir={resolveTextDirection(topic.fromFasal)}
+                                className={`line-clamp-1 ${getArabicTextProps(topic.fromFasal, 'text-xs leading-normal').className}`}
+                              >
+                                {topic.fromFasal || '-'}
+                              </p>
+                              <p
+                                dir={resolveTextDirection(topic.toFasal)}
+                                className={`line-clamp-1 text-amber-200/90 ${getArabicTextProps(topic.toFasal, 'text-xs leading-normal').className}`}
+                              >
+                                {topic.toFasal || '-'}
+                              </p>
+                            </div>
                           </div>
 
                           <p className="text-[10px] font-semibold text-slate-300 truncate flex items-center gap-1">
@@ -542,18 +582,33 @@ export default function MaqroKitab() {
                           </span>
                         )}
                       </div>
-                      <p className="text-base sm:text-lg font-extrabold text-white truncate">
+                      <p
+                        dir={resolveTextDirection(lastRevealedDisplay.kitabName)}
+                        className={`text-base sm:text-lg font-extrabold text-white truncate ${
+                          getArabicTextProps(lastRevealedDisplay.kitabName, 'text-xl leading-normal').className
+                        }`}
+                      >
                         {lastRevealedDisplay.kitabName || '(Kitab belum diisi)'}
                       </p>
-                      <p className="text-xs sm:text-sm text-emerald-100 flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-white">
+                      <div className="text-xs sm:text-sm text-emerald-100 flex flex-wrap items-center gap-2">
+                        <span
+                          dir={resolveTextDirection(lastRevealedDisplay.fromFasal)}
+                          className={`font-semibold text-white whitespace-pre-wrap ${
+                            getArabicTextProps(lastRevealedDisplay.fromFasal, 'text-base leading-relaxed').className
+                          }`}
+                        >
                           {lastRevealedDisplay.fromFasal || '-'}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                        <span className="font-semibold text-amber-200">
+                        <span
+                          dir={resolveTextDirection(lastRevealedDisplay.toFasal)}
+                          className={`font-semibold text-amber-200 whitespace-pre-wrap ${
+                            getArabicTextProps(lastRevealedDisplay.toFasal, 'text-base leading-relaxed').className
+                          }`}
+                        >
                           {lastRevealedDisplay.toFasal || '-'}
                         </span>
-                      </p>
+                      </div>
                     </div>
                   </div>
 
@@ -608,27 +663,47 @@ export default function MaqroKitab() {
                       htmlFor="maqro-default-kitab"
                       className="block text-xs font-semibold text-slate-700 mb-1"
                     >
-                      Nama Kitab Default (Opsional saat buat slot baru)
+                      Nama Kitab Seragam (untuk seluruh 1–30 slot kategori ini)
                     </label>
                     <input
                       id="maqro-default-kitab"
                       type="text"
-                      placeholder="Contoh: Fathul Qorib"
+                      dir={resolveTextDirection(defaultKitabInput)}
+                      placeholder={
+                        defaultCategoryKitab
+                          ? `Kitab aktif: ${defaultCategoryKitab}`
+                          : 'Contoh: Fathul Qorib atau فتح القريب'
+                      }
                       value={defaultKitabInput}
                       onChange={(e) => setDefaultKitabInput(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-600"
+                      className={`w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-600 ${
+                        getArabicTextProps(defaultKitabInput, 'text-base leading-normal').className
+                      }`}
                     />
                   </div>
                 </div>
 
-                <Button
-                  variant="primary"
-                  icon={Plus}
-                  loading={generating}
-                  onClick={() => handleGenerateSlots()}
-                >
-                  Buat Slot 1–{Number(slotCountInput) || 30}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    variant="primary"
+                    icon={Plus}
+                    loading={generating}
+                    onClick={() => handleGenerateSlots()}
+                  >
+                    Buat Slot 1–{Number(slotCountInput) || 30}
+                  </Button>
+                  {topics.length > 0 && (
+                    <Button
+                      variant="outlineEmerald"
+                      loading={applyingKitab}
+                      disabled={!defaultKitabInput.trim() && !defaultCategoryKitab}
+                      onClick={handleApplyUniformKitab}
+                      title="Terapkan Nama Kitab ini ke seluruh nomor (1–30) yang belum dibuka"
+                    >
+                      Terapkan ke Semua Slot
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {/* Action Buttons */}
@@ -740,24 +815,50 @@ export default function MaqroKitab() {
                               </span>
                             </td>
                             <td className="px-4 py-3 font-semibold text-slate-900">
-                              {topic.kitabName || (
-                                <span className="text-slate-400 italic font-normal">
-                                  Belum diisi
-                                </span>
-                              )}
+                              <span
+                                dir={resolveTextDirection(topic.kitabName)}
+                                className={`block ${
+                                  getArabicTextProps(topic.kitabName, 'text-base leading-normal').className
+                                }`}
+                              >
+                                {topic.kitabName || (
+                                  <span className="text-slate-400 italic font-normal">
+                                    Belum diisi
+                                  </span>
+                                )}
+                              </span>
                               {topic.notes && (
-                                <p className="text-xs font-normal text-slate-500 mt-0.5">
+                                <p
+                                  dir={resolveTextDirection(topic.notes)}
+                                  className={`text-xs font-normal text-slate-500 mt-0.5 whitespace-pre-wrap ${
+                                    getArabicTextProps(topic.notes, 'text-sm leading-relaxed').className
+                                  }`}
+                                >
                                   {topic.notes}
                                 </p>
                               )}
                             </td>
                             <td className="px-4 py-3 text-slate-700">
-                              {topic.fromFasal || (
-                                <span className="text-slate-400 italic">-</span>
-                              )}
+                              <span
+                                dir={resolveTextDirection(topic.fromFasal)}
+                                className={`block whitespace-pre-wrap ${
+                                  getArabicTextProps(topic.fromFasal, 'text-base leading-loose').className
+                                }`}
+                              >
+                                {topic.fromFasal || (
+                                  <span className="text-slate-400 italic">-</span>
+                                )}
+                              </span>
                             </td>
                             <td className="px-4 py-3 text-slate-700">
-                              {topic.toFasal || <span className="text-slate-400 italic">-</span>}
+                              <span
+                                dir={resolveTextDirection(topic.toFasal)}
+                                className={`block whitespace-pre-wrap ${
+                                  getArabicTextProps(topic.toFasal, 'text-base leading-loose').className
+                                }`}
+                              >
+                                {topic.toFasal || <span className="text-slate-400 italic">-</span>}
+                              </span>
                             </td>
                             <td className="px-4 py-3">
                               {isOpened ? (
@@ -871,12 +972,35 @@ export default function MaqroKitab() {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-semibold text-slate-900">
-                        {sel.kitabName || '-'}
+                        <span
+                          dir={resolveTextDirection(sel.kitabName)}
+                          className={`block ${
+                            getArabicTextProps(sel.kitabName, 'text-base leading-normal').className
+                          }`}
+                        >
+                          {sel.kitabName || '-'}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        <span className="font-medium">{sel.fromFasal || '-'}</span>{' '}
-                        <span className="text-slate-400">s.d.</span>{' '}
-                        <span className="font-medium text-emerald-800">{sel.toFasal || '-'}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            dir={resolveTextDirection(sel.fromFasal)}
+                            className={`font-medium whitespace-pre-wrap ${
+                              getArabicTextProps(sel.fromFasal, 'text-base leading-loose').className
+                            }`}
+                          >
+                            {sel.fromFasal || '-'}
+                          </span>
+                          <span className="text-slate-400 text-xs">s.d.</span>
+                          <span
+                            dir={resolveTextDirection(sel.toFasal)}
+                            className={`font-medium text-emerald-800 whitespace-pre-wrap ${
+                              getArabicTextProps(sel.toFasal, 'text-base leading-loose').className
+                            }`}
+                          >
+                            {sel.toFasal || '-'}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {sel.participantName ? (
@@ -910,6 +1034,8 @@ export default function MaqroKitab() {
         onClose={() => setTopicModalOpen(false)}
         topic={editingTopic}
         nextSuggestedSlot={nextSuggestedSlot}
+        suggestedKitabName={defaultKitabInput.trim() || defaultCategoryKitab}
+        hasEmptyKitabSlots={topics.some((t) => !String(t.kitabName || '').trim())}
         categoryName={activeCategory?.name || ''}
         onSave={saveTopic}
       />

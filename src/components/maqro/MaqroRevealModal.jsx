@@ -3,6 +3,7 @@ import { ArrowRight, BookOpenCheck, CheckCircle2, FileText, User } from 'lucide-
 import Modal from '../ui/Modal.jsx';
 import Button from '../ui/Button.jsx';
 import Badge from '../ui/Badge.jsx';
+import { getArabicTextProps, resolveTextDirection } from '../../utils/arabic.js';
 import { formatDateTime } from '../../utils/date.js';
 
 export default function MaqroRevealModal({
@@ -52,7 +53,14 @@ export default function MaqroRevealModal({
                 </p>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
                   <BookOpenCheck className="w-6 h-6 text-amber-300 shrink-0" />
-                  <span>{topic.kitabName || '(Nama Kitab Belum Diisi Admin)'}</span>
+                  <span
+                    dir={resolveTextDirection(topic.kitabName)}
+                    className={
+                      getArabicTextProps(topic.kitabName, 'text-2xl sm:text-3xl leading-normal').className
+                    }
+                  >
+                    {topic.kitabName || '(Nama Kitab Belum Diisi Admin)'}
+                  </span>
                 </h3>
               </div>
             </div>
@@ -65,7 +73,12 @@ export default function MaqroRevealModal({
               <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">
                 Dari Fasal
               </p>
-              <p className="text-base sm:text-lg font-bold text-white leading-snug">
+              <p
+                dir={resolveTextDirection(topic.fromFasal)}
+                className={`text-base sm:text-lg font-bold text-white leading-snug whitespace-pre-wrap ${
+                  getArabicTextProps(topic.fromFasal, 'text-xl sm:text-2xl leading-[1.9]').className
+                }`}
+              >
                 {topic.fromFasal || '(Belum diisi admin)'}
               </p>
             </div>
@@ -80,7 +93,12 @@ export default function MaqroRevealModal({
               <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200 mb-1">
                 Sampai Fasal
               </p>
-              <p className="text-base sm:text-lg font-bold text-amber-100 leading-snug">
+              <p
+                dir={resolveTextDirection(topic.toFasal)}
+                className={`text-base sm:text-lg font-bold text-amber-100 leading-snug whitespace-pre-wrap ${
+                  getArabicTextProps(topic.toFasal, 'text-xl sm:text-2xl leading-[1.9]').className
+                }`}
+              >
                 {topic.toFasal || '(Belum diisi admin)'}
               </p>
             </div>
@@ -89,7 +107,14 @@ export default function MaqroRevealModal({
           {topic.notes && (
             <div className="p-3.5 rounded-xl bg-black/20 border border-white/10 flex items-start gap-2.5 text-sm text-emerald-100">
               <FileText className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-              <span>{topic.notes}</span>
+              <span
+                dir={resolveTextDirection(topic.notes)}
+                className={`flex-1 whitespace-pre-wrap ${
+                  getArabicTextProps(topic.notes, 'text-base leading-relaxed').className
+                }`}
+              >
+                {topic.notes}
+              </span>
             </div>
           )}
 

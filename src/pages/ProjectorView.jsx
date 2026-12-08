@@ -15,6 +15,7 @@ import {
   PROJECTOR_STATE_STORAGE_KEY,
 } from '../hooks/useSpinner.js';
 import { DEFAULT_LOGO_PATH, TOPIC_STATUS } from '../utils/constants.js';
+import { getArabicTextProps, resolveTextDirection } from '../utils/arabic.js';
 import { formatDateTime } from '../utils/date.js';
 import SpinWheel from '../components/spinner/SpinWheel.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -227,7 +228,12 @@ export default function ProjectorView({ settings }) {
                       <BookOpenCheck className="w-4 h-4" />
                       Kitab Musabaqoh
                     </p>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                    <h2
+                      dir={resolveTextDirection(stage.lastRevealed.kitabName)}
+                      className={`text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 ${
+                        getArabicTextProps(stage.lastRevealed.kitabName, 'text-3xl sm:text-4xl leading-normal').className
+                      }`}
+                    >
                       {stage.lastRevealed.kitabName || '(Kitab belum diisi)'}
                     </h2>
                   </div>
@@ -237,7 +243,12 @@ export default function ProjectorView({ settings }) {
                       <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                         Dari Fasal
                       </p>
-                      <p className="text-lg font-extrabold text-emerald-950 mt-0.5">
+                      <p
+                        dir={resolveTextDirection(stage.lastRevealed.fromFasal)}
+                        className={`text-lg font-extrabold text-emerald-950 mt-0.5 whitespace-pre-wrap ${
+                          getArabicTextProps(stage.lastRevealed.fromFasal, 'text-2xl sm:text-3xl leading-[1.9]').className
+                        }`}
+                      >
                         {stage.lastRevealed.fromFasal || '-'}
                       </p>
                     </div>
@@ -250,14 +261,24 @@ export default function ProjectorView({ settings }) {
                       <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
                         Sampai Fasal
                       </p>
-                      <p className="text-lg font-extrabold text-amber-950 mt-0.5">
+                      <p
+                        dir={resolveTextDirection(stage.lastRevealed.toFasal)}
+                        className={`text-lg font-extrabold text-amber-950 mt-0.5 whitespace-pre-wrap ${
+                          getArabicTextProps(stage.lastRevealed.toFasal, 'text-2xl sm:text-3xl leading-[1.9]').className
+                        }`}
+                      >
                         {stage.lastRevealed.toFasal || '-'}
                       </p>
                     </div>
                   </div>
 
                   {stage.lastRevealed.notes && (
-                    <p className="text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+                    <p
+                      dir={resolveTextDirection(stage.lastRevealed.notes)}
+                      className={`text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 whitespace-pre-wrap ${
+                        getArabicTextProps(stage.lastRevealed.notes, 'text-base leading-relaxed').className
+                      }`}
+                    >
                       {stage.lastRevealed.notes}
                     </p>
                   )}

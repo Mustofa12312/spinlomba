@@ -128,6 +128,7 @@ export async function upsertMaqroTopic({
   fromFasal,
   toFasal,
   notes = '',
+  applyKitabToEmptySlots = false,
 }) {
   if (!categoryId) {
     throw new Error('Kategori Maqro wajib dipilih.');
@@ -172,6 +173,7 @@ export async function upsertMaqroTopic({
     }
 
     const target = existingById || existingBySlot;
+    let savedTopic = null;
 
     if (target) {
       if (target.status === TOPIC_STATUS.OPENED) {
@@ -190,48 +192,137 @@ export async function upsertMaqroTopic({
         updatedAt: now,
       };
       await db.kitabTopics.put(updated);
+      savedTopic = updated;
 
       await db.auditLogs.add(
         buildAuditEntry({
           action: AUDIT_ACTIONS.MAQRO_SAVE,
           entityType: 'kitab_topic',
           entityId: updated.id,
-          description: `Memperbarui Maqro #${updated.slotNumber} (${category.code}): ${updated.kitabName} (${updated.fromFasal} s.d. ${updated.toFasal})`,
+          description: `Memperbarui Maqro #${updated.slotNumber} (${category.code}): ${updated.kitabName}`,
           metadata: { topic: updated },
           createdAt: now,
         })
       );
-      return updated;
+    } else {
+      const created = {
+        id: generateUUID(),
+        categoryId,
+        slotNumber: normalized.slotNumber,
+        kitabName: normalized.kitabName,
+        fromFasal: normalized.fromFasal,
+        toFasal: normalized.toFasal,
+        notes: normalized.notes,
+        status: TOPIC_STATUS.CLOSED,
+        openedAt: null,
+        openedByParticipantId: null,
+        openedCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      await db.kitabTopics.add(created);
+      savedTopic = created;
+      await db.auditLogs.add(
+        buildAuditEntry({
+          action: AUDIT_ACTIONS.MAQRO_SAVE,
+          entityType: 'kitab_topic',
+          entityId: created.id,
+          description: `Menambahkan Maqro #${created.slotNumber} (${category.code}): ${created.kitabName}`,
+          metadata: { topic: created },
+          createdAt: now,
+        })
+      );
     }
 
-    const created = {
-      id: generateUUID(),
-      categoryId,
-      slotNumber: normalized.slotNumber,
-      kitabName: normalized.kitabName,
-      fromFasal: normalized.fromFasal,
-      toFasal: normalized.toFasal,
-      notes: normalized.notes,
-      status: TOPIC_STATUS.CLOSED,
-      openedAt: null,
-      openedByParticipantId: null,
-      openedCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    };
+    if (applyKitabToEmptySlots && normalized.kitabName) {
+      const categoryTopics = await db.kitabTopics.where('categoryId').equals(categoryId).toArray();
+      const emptyOthers = categoryTopics.filter(
+        (t) =>
+          t.id !== savedTopic.id &&
+          t.status === TOPIC_STATUS.CLOSED &&
+          !normalizeText(t.kitabName)
+      );
+      if (emptyOthers.length > 0) {
+        await db.kitabTopics.bulkPut(
+          emptyOthers.map((t) => ({
+            ...t,
+            kitabName: normalized.kitabName,
+            updatedAt: now,
+          }))
+        );
+      }
+    }
 
-    await db.kitabTopics.add(created);
-    await db.auditLogs.add(
-      buildAuditEntry({
-        action: AUDIT_ACTIONS.MAQRO_SAVE,
-        entityType: 'kitab_topic',
-        entityId: created.id,
-        description: `Menambahkan Maqro #${created.slotNumber} (${category.code}): ${created.kitabName} (${created.fromFasal} s.d. ${created.toFasal})`,
-        metadata: { topic: created },
-        createdAt: now,
-      })
-    );
-    return created;
+    return savedTopic;
+  });
+}
+
+/**
+ * Menerapkan satu Nama Kitab seragam ke slot kategori (semua slot tertutup atau hanya yang masih kosong).
+ */
+export async function applyKitabNameToCategory({
+  categoryId,
+  kitabName,
+  onlyEmpty = false,
+}) {
+  if (!categoryId) {
+    throw new Error('Pilih kategori terlebih dahulu.');
+  }
+  const cleanKitab = normalizeText(kitabName);
+  if (!cleanKitab) {
+    throw new Error('Nama kitab wajib diisi sebelum diterapkan.');
+  }
+  if (cleanKitab.length > 200) {
+    throw new Error('Nama kitab maksimal 200 karakter.');
+  }
+
+  const now = nowISO();
+
+  return db.transaction('rw', db.categories, db.kitabTopics, db.auditLogs, async () => {
+    const category = await db.categories.get(categoryId);
+    if (!category) {
+      throw new Error('Kategori tidak ditemukan.');
+    }
+
+    const topics = await db.kitabTopics.where('categoryId').equals(categoryId).toArray();
+    if (topics.length === 0) {
+      throw new Error('Belum ada slot Maqro pada kategori ini.');
+    }
+
+    const candidates = topics.filter((t) => {
+      if (t.status !== TOPIC_STATUS.CLOSED) return false;
+      if (onlyEmpty) return !normalizeText(t.kitabName);
+      return normalizeText(t.kitabName) !== cleanKitab;
+    });
+
+    if (candidates.length > 0) {
+      await db.kitabTopics.bulkPut(
+        candidates.map((t) => ({
+          ...t,
+          kitabName: cleanKitab,
+          updatedAt: now,
+        }))
+      );
+
+      await db.auditLogs.add(
+        buildAuditEntry({
+          action: AUDIT_ACTIONS.MAQRO_SAVE,
+          entityType: 'kitab_topic_batch',
+          entityId: categoryId,
+          description: `Menerapkan nama kitab "${cleanKitab}" ke ${candidates.length} slot kategori ${category.name}`,
+          metadata: {
+            categoryId,
+            kitabName: cleanKitab,
+            onlyEmpty: Boolean(onlyEmpty),
+            updatedCount: candidates.length,
+          },
+          createdAt: now,
+        })
+      );
+    }
+
+    return { updatedCount: candidates.length, totalSlots: topics.length };
   });
 }
 
