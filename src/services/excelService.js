@@ -2,11 +2,53 @@ import * as XLSX from 'xlsx';
 import {
   DEFAULT_EXPORT_FILENAME,
   EXCEL_TEMPLATE_HEADERS,
+  MAQRO_TEMPLATE_HEADERS,
   PARTICIPANT_STATUS,
+  TOPIC_STATUS,
 } from '../utils/constants.js';
 import { formatDateTime } from '../utils/date.js';
-import { normalizeCategoryCode, normalizeText } from '../utils/validation.js';
+import {
+  normalizeCategoryCode,
+  normalizeText,
+  validateMaqroTopicInput,
+} from '../utils/validation.js';
 import { buildParticipantIdentityKey } from './participantService.js';
+
+function detectColumnMappingByAliases(headers = [], aliasMap = {}) {
+  const mapping = Object.fromEntries(Object.keys(aliasMap).map((key) => [key, '']));
+  const normalizedHeaders = headers.map((h) => ({
+    raw: h,
+    clean: normalizeText(h).toLowerCase(),
+  }));
+
+  for (const [field, aliases] of Object.entries(aliasMap)) {
+    const exactMatch = normalizedHeaders.find((h) => aliases.includes(h.clean));
+    if (exactMatch) {
+      mapping[field] = exactMatch.raw;
+      continue;
+    }
+    const partialMatch = normalizedHeaders.find((h) =>
+      aliases.some((alias) => h.clean.includes(alias))
+    );
+    if (partialMatch) {
+      mapping[field] = partialMatch.raw;
+    }
+  }
+
+  return mapping;
+}
+
+const MAQRO_HEADER_ALIASES = {
+  slotNumber: ['nomor', 'no', 'no.', 'slot', 'nomor kartu', 'no kartu', 'angka'],
+  kitabName: ['nama kitab', 'kitab', 'materi kitab', 'judul kitab'],
+  fromFasal: ['dari fasal', 'fasal awal', 'mulai fasal', 'awal fasal', 'dari', 'fasal'],
+  toFasal: ['sampai fasal', 'fasal akhir', 'hingga fasal', 'batas fasal', 'sampai', 'akhir'],
+  notes: ['keterangan', 'catatan', 'ket', 'halaman', 'notes', 'note'],
+};
+
+export function autoDetectMaqroColumnMapping(headers = []) {
+  return detectColumnMappingByAliases(headers, MAQRO_HEADER_ALIASES);
+}
 
 const HEADER_ALIASES = {
   name: ['nama peserta', 'nama', 'peserta', 'nama lengkap', 'name', 'participant'],
@@ -35,34 +77,7 @@ const HEADER_ALIASES = {
 };
 
 export function autoDetectColumnMapping(headers = []) {
-  const mapping = {
-    name: '',
-    institution: '',
-    category: '',
-    registrationNumber: '',
-    notes: '',
-  };
-
-  const normalizedHeaders = headers.map((h) => ({
-    raw: h,
-    clean: normalizeText(h).toLowerCase(),
-  }));
-
-  for (const [field, aliases] of Object.entries(HEADER_ALIASES)) {
-    const exactMatch = normalizedHeaders.find((h) => aliases.includes(h.clean));
-    if (exactMatch) {
-      mapping[field] = exactMatch.raw;
-      continue;
-    }
-    const partialMatch = normalizedHeaders.find((h) =>
-      aliases.some((alias) => h.clean.includes(alias))
-    );
-    if (partialMatch) {
-      mapping[field] = partialMatch.raw;
-    }
-  }
-
-  return mapping;
+  return detectColumnMappingByAliases(headers, HEADER_ALIASES);
 }
 
 /**
@@ -600,4 +615,204 @@ export function exportInvalidImportRows(invalidRows = [], sourceFileName = 'Impo
   const fileName = `Baris_Gagal_${cleanBase}.xlsx`;
   XLSX.writeFile(wb, fileName);
   return { fileName, count: rows.length };
+}
+
+/**
+ * Mengunduh template Excel (.xlsx) untuk impor materi Maqro 1–30.
+ */
+export function downloadMaqroTemplate(category = null) {
+  const templateRows = [
+    {
+      Nomor: 1,
+      'Nama Kitab': 'Fathul Qorib',
+      'Dari Fasal': 'Fasal Syarat Wajib Sholat',
+      'Sampai Fasal': 'Fasal Syarat Sah Sholat',
+      Keterangan: 'Hal. 12 s.d. Hal. 14',
+    },
+    {
+      Nomor: 2,
+      'Nama Kitab': 'Fathul Qorib',
+      'Dari Fasal': 'Fasal Rukun Sholat',
+      'Sampai Fasal': 'Fasal Sunnah-Sunnah Sebelum Sholat',
+      Keterangan: 'Hal. 14 s.d. Hal. 17',
+    },
+    {
+      Nomor: 3,
+      'Nama Kitab': 'Fathul Qorib',
+      'Dari Fasal': 'Fasal Hal-Hal yang Membatalkan Sholat',
+      'Sampai Fasal': 'Fasal Sujud Sahwi',
+      Keterangan: 'Hal. 18 s.d. Hal. 20',
+    },
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws = createSheetFromObjects(templateRows, MAQRO_TEMPLATE_HEADERS);
+  XLSX.utils.book_append_sheet(wb, ws, 'Template Maqro');
+
+  const safeCode = category?.code ? `_${normalizeCategoryCode(category.code)}` : '';
+  const fileName = `Template_Maqro_Kitab${safeCode}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+  return { fileName };
+}
+
+/**
+ * Memvalidasi baris impor Excel Maqro sebelum disimpan ke kategori aktif.
+ */
+export function validateMaqroImportRows({ rows = [], mapping = {}, existingTopics = [] }) {
+  const existingBySlot = new Map(existingTopics.map((t) => [t.slotNumber, t]));
+  const seenSlots = new Map();
+  const evaluatedRows = [];
+  const validRows = [];
+  const invalidRows = [];
+  let blankRowsCount = 0;
+
+  for (const row of rows) {
+    if (row.isBlank) {
+      blankRowsCount += 1;
+      continue;
+    }
+
+    const rawSlot = mapping.slotNumber ? row.raw[mapping.slotNumber] : '';
+    const rawKitab = mapping.kitabName ? row.raw[mapping.kitabName] : '';
+    const rawFrom = mapping.fromFasal ? row.raw[mapping.fromFasal] : '';
+    const rawTo = mapping.toFasal ? row.raw[mapping.toFasal] : '';
+    const rawNotes = mapping.notes ? row.raw[mapping.notes] : '';
+
+    const parsedSlot = Number(normalizeText(rawSlot));
+    const validation = validateMaqroTopicInput({
+      slotNumber: parsedSlot,
+      kitabName: rawKitab,
+      fromFasal: rawFrom,
+      toFasal: rawTo,
+      notes: rawNotes,
+    });
+
+    const rowErrors = Object.values(validation.errors);
+
+    if (Number.isInteger(parsedSlot) && parsedSlot >= 1) {
+      if (seenSlots.has(parsedSlot)) {
+        rowErrors.push(
+          `Duplikat nomor kartu #${parsedSlot} dalam file (sama dengan baris ${seenSlots.get(parsedSlot)})`
+        );
+      } else {
+        seenSlots.set(parsedSlot, row.excelRowNumber);
+      }
+
+      const dbExisting = existingBySlot.get(parsedSlot);
+      if (dbExisting && dbExisting.status === TOPIC_STATUS.OPENED) {
+        rowErrors.push(
+          `Nomor #${parsedSlot} sudah berstatus DIBUKA di panggung — reset papan terlebih dahulu sebelum menimpa`
+        );
+      }
+    }
+
+    const evaluated = {
+      excelRowNumber: row.excelRowNumber,
+      slotNumber: Number.isInteger(parsedSlot) ? parsedSlot : null,
+      kitabName: validation.normalized.kitabName,
+      fromFasal: validation.normalized.fromFasal,
+      toFasal: validation.normalized.toFasal,
+      notes: validation.normalized.notes,
+      isValid: rowErrors.length === 0,
+      errors: rowErrors,
+    };
+
+    evaluatedRows.push(evaluated);
+    if (evaluated.isValid) {
+      validRows.push(evaluated);
+    } else {
+      invalidRows.push(evaluated);
+    }
+  }
+
+  return {
+    totalNonBlankRows: evaluatedRows.length,
+    blankRowsCount,
+    validCount: validRows.length,
+    invalidCount: invalidRows.length,
+    validRows,
+    invalidRows,
+    evaluatedRows,
+  };
+}
+
+/**
+ * Mengekspor daftar Maqro 1..N beserta riwayat pilihan panggung ke Excel (.xlsx).
+ */
+export function exportMaqroExcel({
+  category,
+  topics = [],
+  selections = [],
+  participants = [],
+  dateFormat = 'dd/MM/yyyy HH:mm',
+  fileName,
+}) {
+  const participantMap = new Map(participants.map((p) => [p.id, p]));
+
+  const topicRows = [...topics]
+    .sort((a, b) => a.slotNumber - b.slotNumber)
+    .map((topic) => {
+      const opener = topic.openedByParticipantId
+        ? participantMap.get(topic.openedByParticipantId)
+        : null;
+      return {
+        Nomor: topic.slotNumber,
+        'Nama Kitab': topic.kitabName || '-',
+        'Dari Fasal': topic.fromFasal || '-',
+        'Sampai Fasal': topic.toFasal || '-',
+        Status: topic.status === TOPIC_STATUS.OPENED ? 'Sudah Dibuka' : 'Tersedia (Tertutup)',
+        'Peserta Pembuka': opener ? opener.name : '-',
+        'Waktu Dibuka': topic.openedAt ? formatDateTime(topic.openedAt, dateFormat) : '-',
+        Keterangan: topic.notes || '-',
+      };
+    });
+
+  const selectionRows = [...selections].map((sel, index) => ({
+    'No.': index + 1,
+    'Nomor Maqro': sel.slotNumber,
+    'Nama Kitab': sel.kitabName || '-',
+    'Dari Fasal': sel.fromFasal || '-',
+    'Sampai Fasal': sel.toFasal || '-',
+    'No. Urut Undian': sel.drawSequenceNumber ? `#${sel.drawSequenceNumber}` : '-',
+    'Nama Peserta': sel.participantName || 'Peserta Panggung',
+    'Asal Lembaga': sel.participantInstitution || '-',
+    'Waktu Dipilih': sel.selectedAt ? formatDateTime(sel.selectedAt, dateFormat) : '-',
+  }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    wb,
+    createSheetFromObjects(topicRows, [
+      'Nomor',
+      'Nama Kitab',
+      'Dari Fasal',
+      'Sampai Fasal',
+      'Status',
+      'Peserta Pembuka',
+      'Waktu Dibuka',
+      'Keterangan',
+    ]),
+    'Daftar Soal Maqro'
+  );
+
+  XLSX.utils.book_append_sheet(
+    wb,
+    createSheetFromObjects(selectionRows, [
+      'No.',
+      'Nomor Maqro',
+      'Nama Kitab',
+      'Dari Fasal',
+      'Sampai Fasal',
+      'No. Urut Undian',
+      'Nama Peserta',
+      'Asal Lembaga',
+      'Waktu Dipilih',
+    ]),
+    'Riwayat Pilihan'
+  );
+
+  const safeCode = category?.code ? `_${normalizeCategoryCode(category.code)}` : '';
+  const finalFileName = fileName || `Maqro_Kitab${safeCode}_2_Abad_Panyeppen.xlsx`;
+  XLSX.writeFile(wb, finalFileName);
+  return { fileName: finalFileName, sheetNames: wb.SheetNames };
 }
