@@ -286,5 +286,18 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
     expect(within(revealDialog).getByText('Fasal Syarat Wajib Sholat')).toBeInTheDocument();
     expect(within(revealDialog).getByText('Fasal Rukun Sholat')).toBeInTheDocument();
     expect(within(revealDialog).getByText(/Ahmad Maqro/i)).toBeInTheDocument();
+
+    // Tutup modal dan pastikan kartu #7 terkunci permanen (disabled & tidak bisa dibuka lagi)
+    await user.click(within(revealDialog).getByRole('button', { name: /Tutup & Kembali ke Papan/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const lockedCard7 = screen.getByRole('button', {
+      name: 'Maqro nomor 7 sudah dibuka dan terkunci',
+    });
+    expect(lockedCard7).toBeDisabled();
+    await user.click(lockedCard7);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

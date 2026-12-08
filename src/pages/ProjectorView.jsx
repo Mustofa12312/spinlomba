@@ -4,6 +4,7 @@ import {
   BookOpen,
   BookOpenCheck,
   CheckCircle2,
+  Lock,
   Maximize2,
   Minimize2,
   MonitorPlay,
@@ -176,15 +177,26 @@ export default function ProjectorView({ settings }) {
                               : 'bg-emerald-800/70 text-white border-emerald-500/60 shadow-sm'
                         }`}
                       >
-                        <span className="text-xl sm:text-2xl font-black tabular-nums">
+                        <span
+                          className={`text-xl sm:text-2xl font-black tabular-nums ${
+                            isOpened && !isJustRevealed ? 'line-through opacity-80' : ''
+                          }`}
+                        >
                           {topic.slotNumber}
                         </span>
                         <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5 flex items-center gap-1">
                           {isOpened ? (
-                            <>
-                              <CheckCircle2 className="w-3 h-3" />
-                              Terbuka
-                            </>
+                            isJustRevealed ? (
+                              <>
+                                <CheckCircle2 className="w-3 h-3" />
+                                Terbuka
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-3 h-3" />
+                                Terkunci
+                              </>
+                            )
                           ) : (
                             <>
                               <BookOpen className="w-3 h-3 text-gold-300" />

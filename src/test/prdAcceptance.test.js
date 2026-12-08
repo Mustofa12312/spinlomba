@@ -701,44 +701,42 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
     expect(targetSholat).toBeDefined();
     expect(targetSholat.toFasal).toBe('Fasal Syarat Sah Sholat');
 
-    // 4. Peserta membuka nomor pilihannya (mode terkunci)
+    // 4. Peserta membuka nomor pilihannya — otomatis terkunci permanen sampai di-Reset
     const openRes = await openMaqroSlot({
       topicId: targetSholat.id,
       participantId: p1.id,
-      lockAfterOpen: true,
     });
     expect(openRes.topic.status).toBe(TOPIC_STATUS.OPENED);
     expect(openRes.selection.participantName).toBe('Santri Pembuka 1');
     expect(openRes.selection.drawSequenceNumber).toBe(draw.drawResult.sequenceNumber);
 
-    // Nomor terkunci tidak boleh dibuka lagi
+    // Nomor yang sudah dibuka tidak boleh dibuka lagi (termasuk jika lockAfterOpen: false dikirim)
     await expect(
       openMaqroSlot({
         topicId: targetSholat.id,
-        lockAfterOpen: true,
+        lockAfterOpen: false,
       })
-    ).rejects.toThrow(/sudah dibuka/i);
+    ).rejects.toThrow(/tidak bisa dibuka lagi/i);
+
+    // Kartu yang sudah dibuka juga tidak boleh diubah sebelum Reset Pilihan
+    await expect(
+      upsertMaqroTopic({
+        id: targetSholat.id,
+        categoryId: cat.id,
+        slotNumber: targetSholat.slotNumber,
+        kitabName: 'Kitab Lain',
+        fromFasal: 'Fasal X',
+        toFasal: 'Fasal Y',
+      })
+    ).rejects.toThrow(/terkunci/i);
 
     // Tidak boleh mengacak ulang ketika ada kartu yang sudah terbuka
     await expect(shuffleMaqroContents(cat.id)).rejects.toThrow(/sudah dibuka/i);
 
-    // 5. Mode bebas (lockAfterOpen = false) boleh dibuka berulang
-    const targetRukun = shuffled.find((t) => t.fromFasal === 'Fasal Rukun Sholat');
-    const freeOpen1 = await openMaqroSlot({
-      topicId: targetRukun.id,
-      lockAfterOpen: false,
-    });
-    expect(freeOpen1.topic.status).toBe(TOPIC_STATUS.CLOSED);
-    const freeOpen2 = await openMaqroSlot({
-      topicId: targetRukun.id,
-      lockAfterOpen: false,
-    });
-    expect(freeOpen2.topic.openedCount).toBe(2);
-
     const selections = await getTopicSelectionsByCategory(cat.id);
-    expect(selections).toHaveLength(3);
+    expect(selections).toHaveLength(1);
 
-    // 6. Reset papan menutup kartu kembali tapi mempertahankan daftar fasal
+    // 5. Reset papan menutup kartu kembali tapi mempertahankan daftar fasal agar boleh dipakai sesi baru
     await expect(resetMaqroBoard({ categoryId: cat.id, reason: '' })).rejects.toThrow(/Alasan reset/i);
     const resetRes = await resetMaqroBoard({
       categoryId: cat.id,
