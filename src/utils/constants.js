@@ -1,12 +1,17 @@
 export const APP_NAME = 'Panyeppen';
 export const APP_VERSION = '1.0.0';
-export const BACKUP_VERSION = '1.0';
-export const SCHEMA_VERSION = 1;
+export const BACKUP_VERSION = '1.1';
+export const SCHEMA_VERSION = 2;
 export const DB_NAME = 'PanyeppenSpinDB';
 
 export const PARTICIPANT_STATUS = {
   PENDING: 'PENDING',
   DRAWN: 'DRAWN',
+};
+
+export const TOPIC_STATUS = {
+  CLOSED: 'CLOSED',
+  OPENED: 'OPENED',
 };
 
 export const CORRECTION_TYPES = {
@@ -32,6 +37,11 @@ export const AUDIT_ACTIONS = {
   DRAW_SUCCESS: 'DRAW_SUCCESS',
   DRAW_CORRECTION: 'DRAW_CORRECTION',
   DRAW_RESET: 'DRAW_RESET',
+  MAQRO_SAVE: 'MAQRO_SAVE',
+  MAQRO_SHUFFLE: 'MAQRO_SHUFFLE',
+  MAQRO_OPEN: 'MAQRO_OPEN',
+  MAQRO_RESET: 'MAQRO_RESET',
+  MAQRO_IMPORT: 'MAQRO_IMPORT',
   BACKUP_EXPORT: 'BACKUP_EXPORT',
   BACKUP_RESTORE: 'BACKUP_RESTORE',
   SETTINGS_UPDATE: 'SETTINGS_UPDATE',
@@ -49,6 +59,11 @@ export const AUDIT_ACTION_LABELS = {
   [AUDIT_ACTIONS.DRAW_SUCCESS]: 'Pengundian Berhasil',
   [AUDIT_ACTIONS.DRAW_CORRECTION]: 'Koreksi Hasil',
   [AUDIT_ACTIONS.DRAW_RESET]: 'Reset Hasil Pengundian',
+  [AUDIT_ACTIONS.MAQRO_SAVE]: 'Simpan Fasal Maqro',
+  [AUDIT_ACTIONS.MAQRO_SHUFFLE]: 'Acak Isi Nomor Maqro',
+  [AUDIT_ACTIONS.MAQRO_OPEN]: 'Buka Nomor Maqro',
+  [AUDIT_ACTIONS.MAQRO_RESET]: 'Reset Pilihan Maqro',
+  [AUDIT_ACTIONS.MAQRO_IMPORT]: 'Import Excel Maqro',
   [AUDIT_ACTIONS.BACKUP_EXPORT]: 'Export Backup JSON',
   [AUDIT_ACTIONS.BACKUP_RESTORE]: 'Restore Backup JSON',
   [AUDIT_ACTIONS.SETTINGS_UPDATE]: 'Ubah Pengaturan',
@@ -95,6 +110,7 @@ export const DEFAULT_SETTINGS = {
   soundEnabled: true,
   requireInstitution: true,
   uniqueRegistrationGlobal: false,
+  maqroLockAfterOpen: true,
   dateFormat: 'dd/MM/yyyy HH:mm',
   themePreference: 'emerald-gold',
   pinEnabled: false,
@@ -119,4 +135,12 @@ export const EXCEL_TEMPLATE_HEADERS = [
   'Kategori',
   'Nomor Registrasi',
   'Catatan',
+];
+
+export const MAQRO_TEMPLATE_HEADERS = [
+  'Nomor',
+  'Nama Kitab',
+  'Dari Fasal',
+  'Sampai Fasal',
+  'Keterangan',
 ];
