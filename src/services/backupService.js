@@ -16,12 +16,14 @@ import { buildAuditEntry } from './auditService.js';
 export async function createBackupPayload({ recordAudit = true } = {}) {
   const now = nowISO();
 
-  const [categories, participants, drawResults, drawHistory, auditLogs, settings] =
+  const [categories, participants, drawResults, drawHistory, kitabTopics, topicSelections, auditLogs, settings] =
     await Promise.all([
       db.categories.toArray(),
       db.participants.toArray(),
       db.drawResults.toArray(),
       db.drawHistory.toArray(),
+      db.kitabTopics.toArray(),
+      db.topicSelections.toArray(),
       db.auditLogs.toArray(),
       db.settings.get(DEFAULT_SETTINGS.id),
     ]);
@@ -35,6 +37,8 @@ export async function createBackupPayload({ recordAudit = true } = {}) {
     participants,
     drawResults,
     drawHistory,
+    kitabTopics,
+    topicSelections,
     auditLogs,
     settings: settings || { ...DEFAULT_SETTINGS, schemaVersion: SCHEMA_VERSION, updatedAt: now },
   };
@@ -124,6 +128,8 @@ export async function parseAndValidateBackupFile(file) {
       participantsCount: parsed.participants.length,
       drawResultsCount: parsed.drawResults.length,
       drawHistoryCount: parsed.drawHistory.length,
+      kitabTopicsCount: Array.isArray(parsed.kitabTopics) ? parsed.kitabTopics.length : 0,
+      topicSelectionsCount: Array.isArray(parsed.topicSelections) ? parsed.topicSelections.length : 0,
       auditLogsCount: parsed.auditLogs.length,
       hasSettings: Boolean(parsed.settings),
     },
@@ -150,6 +156,8 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
     db.participants,
     db.drawResults,
     db.drawHistory,
+    db.kitabTopics,
+    db.topicSelections,
     db.auditLogs,
     db.settings,
     async () => {
@@ -158,6 +166,8 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
         db.participants.clear(),
         db.drawResults.clear(),
         db.drawHistory.clear(),
+        db.kitabTopics.clear(),
+        db.topicSelections.clear(),
         db.auditLogs.clear(),
         db.settings.clear(),
       ]);
@@ -168,11 +178,22 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
       if (parsedBackup.participants.length > 0) {
         await db.participants.bulkAdd(parsedBackup.participants);
       }
+      const kitabTopics = Array.isArray(parsedBackup.kitabTopics) ? parsedBackup.kitabTopics : [];
+      const topicSelections = Array.isArray(parsedBackup.topicSelections)
+        ? parsedBackup.topicSelections
+        : [];
+
       if (parsedBackup.drawResults.length > 0) {
         await db.drawResults.bulkAdd(parsedBackup.drawResults);
       }
       if (parsedBackup.drawHistory.length > 0) {
         await db.drawHistory.bulkAdd(parsedBackup.drawHistory);
+      }
+      if (kitabTopics.length > 0) {
+        await db.kitabTopics.bulkAdd(kitabTopics);
+      }
+      if (topicSelections.length > 0) {
+        await db.topicSelections.bulkAdd(topicSelections);
       }
       if (parsedBackup.auditLogs.length > 0) {
         await db.auditLogs.bulkAdd(parsedBackup.auditLogs);
@@ -192,7 +213,7 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
           action: AUDIT_ACTIONS.BACKUP_RESTORE,
           entityType: 'backup',
           entityId: `restore-${now}`,
-          description: `Database dipulihkan dari file "${sourceFileName}" (${parsedBackup.categories.length} kategori, ${parsedBackup.participants.length} peserta, ${parsedBackup.drawResults.length} hasil aktif)`,
+          description: `Database dipulihkan dari file "${sourceFileName}" (${parsedBackup.categories.length} kategori, ${parsedBackup.participants.length} peserta, ${parsedBackup.drawResults.length} hasil aktif, ${kitabTopics.length} slot Maqro)`,
           metadata: {
             sourceFileName,
             backupExportedAt: parsedBackup.exportedAt,
@@ -202,6 +223,8 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
               participants: parsedBackup.participants.length,
               drawResults: parsedBackup.drawResults.length,
               drawHistory: parsedBackup.drawHistory.length,
+              kitabTopics: kitabTopics.length,
+              topicSelections: topicSelections.length,
             },
           },
           createdAt: now,
@@ -209,10 +232,11 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
       );
 
       // Verifikasi konsistensi hasil setelah restore dalam transaksi
-      const [catCount, partCount, drawCount] = await Promise.all([
+      const [catCount, partCount, drawCount, maqroCount] = await Promise.all([
         db.categories.count(),
         db.participants.count(),
         db.drawResults.count(),
+        db.kitabTopics.count(),
       ]);
 
       return {
@@ -221,6 +245,8 @@ export async function restoreFromBackupData(parsedBackup, { sourceFileName = 'ba
         participantsCount: partCount,
         drawResultsCount: drawCount,
         drawHistoryCount: parsedBackup.drawHistory.length,
+        kitabTopicsCount: maqroCount,
+        topicSelectionsCount: topicSelections.length,
       };
     }
   );
