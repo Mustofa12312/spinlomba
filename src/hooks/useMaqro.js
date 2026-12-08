@@ -7,11 +7,11 @@ import {
   generateMaqroSlots,
   openMaqroSlot,
   resetMaqroBoard,
+  resetSingleMaqroSlot,
   shuffleMaqroContents,
   upsertMaqroTopic,
 } from '../services/maqroService.js';
 import { playErrorSound, playTickSound, playWinFanfare } from '../services/soundService.js';
-import { updateSettings } from '../services/settingsService.js';
 import { TOPIC_STATUS } from '../utils/constants.js';
 import { PROJECTOR_CHANNEL_NAME, PROJECTOR_STATE_STORAGE_KEY } from './useSpinner.js';
 
@@ -31,9 +31,6 @@ export function useMaqro(categories = [], settings = {}) {
   const [revealingResult, setRevealingResult] = useState(null);
   const [showRevealModal, setShowRevealModal] = useState(false);
   const [isOpeningSlot, setIsOpeningSlot] = useState(false);
-
-  const lockAfterOpen =
-    settings?.maqroLockAfterOpen !== undefined ? Boolean(settings.maqroLockAfterOpen) : true;
 
   useEffect(() => {
     if (categories.length === 0) {
@@ -126,19 +123,6 @@ export function useMaqro(categories = [], settings = {}) {
     const configured = topics.filter((t) => Boolean(t.kitabName && t.fromFasal && t.toFasal)).length;
     return { total, opened, closed, configured };
   }, [topics]);
-
-  const setLockAfterOpen = useCallback(async (nextLocked) => {
-    try {
-      await updateSettings({ maqroLockAfterOpen: Boolean(nextLocked) });
-      toast.success(
-        nextLocked
-          ? 'Mode Kunci Aktif: nomor yang dibuka tidak bisa dipilih ulang.'
-          : 'Mode Bebas Aktif: peserta boleh memilih nomor yang sama berulang kali.'
-      );
-    } catch (err) {
-      toast.error(err.message || 'Gagal memperbarui pengaturan kunci Maqro.');
-    }
-  }, []);
 
   const generateSlots = useCallback(
     async (options = {}) => {
@@ -248,6 +232,13 @@ export function useMaqro(categories = [], settings = {}) {
     [selectedCategoryId]
   );
 
+  const resetSingleSlot = useCallback(async ({ topicId, reason }) => {
+    const updated = await resetSingleMaqroSlot({ topicId, reason });
+    setRevealingResult((prev) => (prev?.topic?.id === topicId ? null : prev));
+    toast.success(`Maqro #${updated.slotNumber} berhasil direset dan dapat dipilih kembali.`);
+    return updated;
+  }, []);
+
   const lastRevealedDisplay = useMemo(() => {
     if (revealingResult) {
       return {
@@ -262,18 +253,18 @@ export function useMaqro(categories = [], settings = {}) {
         selectedAt: revealingResult.selection.selectedAt,
       };
     }
-    if (selections.length > 0) {
-      const latest = selections[0];
+    const latestActive = selections.find((s) => !s.cancelledAt);
+    if (latestActive) {
       return {
-        slotNumber: latest.slotNumber,
-        kitabName: latest.kitabName,
-        fromFasal: latest.fromFasal,
-        toFasal: latest.toFasal,
-        notes: latest.notes,
-        participantName: latest.participantName,
-        participantInstitution: latest.participantInstitution,
-        sequenceNumber: latest.drawSequenceNumber,
-        selectedAt: latest.selectedAt,
+        slotNumber: latestActive.slotNumber,
+        kitabName: latestActive.kitabName,
+        fromFasal: latestActive.fromFasal,
+        toFasal: latestActive.toFasal,
+        notes: latestActive.notes,
+        participantName: latestActive.participantName,
+        participantInstitution: latestActive.participantInstitution,
+        sequenceNumber: latestActive.drawSequenceNumber,
+        selectedAt: latestActive.selectedAt,
       };
     }
     return null;
@@ -293,7 +284,7 @@ export function useMaqro(categories = [], settings = {}) {
             totalParticipants: activeCategory.totalParticipants,
           }
         : null,
-      lockAfterOpen,
+      lockAfterOpen: true,
       maqroStats: stats,
       maqroTopics: topics.map((t) => ({
         id: t.id,
@@ -339,7 +330,6 @@ export function useMaqro(categories = [], settings = {}) {
   }, [
     activeCategory,
     lastRevealedDisplay,
-    lockAfterOpen,
     selectedParticipant,
     showRevealModal,
     stats,
@@ -358,8 +348,6 @@ export function useMaqro(categories = [], settings = {}) {
     setSelectedParticipantId,
     selectedParticipant,
     stats,
-    lockAfterOpen,
-    setLockAfterOpen,
     revealingResult,
     setRevealingResult,
     showRevealModal,
@@ -372,5 +360,6 @@ export function useMaqro(categories = [], settings = {}) {
     shuffleTopics,
     openSlot,
     resetBoard,
+    resetSingleSlot,
   };
 }

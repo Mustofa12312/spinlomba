@@ -574,6 +574,21 @@ export async function resetMaqroBoard({ categoryId, reason = '', clearSelections
           .equals(categoryId)
           .count();
         await db.topicSelections.where('categoryId').equals(categoryId).delete();
+      } else {
+        const existingSelections = await db.topicSelections
+          .where('categoryId')
+          .equals(categoryId)
+          .toArray();
+        const activeSelections = existingSelections.filter((s) => !s.cancelledAt);
+        if (activeSelections.length > 0) {
+          await db.topicSelections.bulkPut(
+            activeSelections.map((s) => ({
+              ...s,
+              cancelledAt: now,
+              cancelReason: cleanReason,
+            }))
+          );
+        }
       }
 
       await db.auditLogs.add(
@@ -583,6 +598,7 @@ export async function resetMaqroBoard({ categoryId, reason = '', clearSelections
           entityId: categoryId,
           description: `Reset papan Maqro kategori ${category.name} (${openedTopics.length} nomor dibuka ditutup kembali). Alasan: ${cleanReason}`,
           metadata: {
+            scope: 'CATEGORY_BOARD',
             categoryId,
             categoryName: category.name,
             resetSlotsCount: openedTopics.length,
@@ -601,6 +617,80 @@ export async function resetMaqroBoard({ categoryId, reason = '', clearSelections
         totalSlots: topics.length,
         clearedSelectionsCount,
       };
+    }
+  );
+}
+
+/**
+ * Mereset 1 slot Maqro yang sudah dibuka kembali ke status TERTUTUP tanpa memengaruhi slot lain.
+ */
+export async function resetSingleMaqroSlot({ topicId, reason = '' }) {
+  if (!topicId) {
+    throw new Error('Kartu Maqro wajib dipilih untuk direset.');
+  }
+  const cleanReason = normalizeText(reason);
+  if (!cleanReason) {
+    throw new Error('Alasan reset nomor Maqro wajib diisi untuk jejak audit.');
+  }
+
+  const now = nowISO();
+
+  return db.transaction(
+    'rw',
+    db.categories,
+    db.kitabTopics,
+    db.topicSelections,
+    db.auditLogs,
+    async () => {
+      const topic = await db.kitabTopics.get(topicId);
+      if (!topic) {
+        throw new Error('Kartu Maqro tidak ditemukan.');
+      }
+      if (topic.status !== TOPIC_STATUS.OPENED) {
+        throw new Error(`Nomor Maqro #${topic.slotNumber} belum dibuka sehingga tidak perlu direset.`);
+      }
+
+      const category = await db.categories.get(topic.categoryId);
+      const updated = {
+        ...topic,
+        status: TOPIC_STATUS.CLOSED,
+        openedAt: null,
+        openedByParticipantId: null,
+        updatedAt: now,
+      };
+      await db.kitabTopics.put(updated);
+
+      const relatedSelections = await db.topicSelections.where('topicId').equals(topic.id).toArray();
+      const activeRelated = relatedSelections.filter((s) => !s.cancelledAt);
+      if (activeRelated.length > 0) {
+        await db.topicSelections.bulkPut(
+          activeRelated.map((s) => ({
+            ...s,
+            cancelledAt: now,
+            cancelReason: cleanReason,
+          }))
+        );
+      }
+
+      await db.auditLogs.add(
+        buildAuditEntry({
+          action: AUDIT_ACTIONS.MAQRO_RESET,
+          entityType: 'kitab_topic',
+          entityId: topic.id,
+          description: `Reset Maqro #${topic.slotNumber}${category ? ` (${category.code})` : ''} kembali tertutup. Alasan: ${cleanReason}`,
+          metadata: {
+            scope: 'SINGLE_SLOT',
+            topicId: topic.id,
+            slotNumber: topic.slotNumber,
+            categoryId: topic.categoryId,
+            categoryName: category?.name || null,
+            reason: cleanReason,
+          },
+          createdAt: now,
+        })
+      );
+
+      return updated;
     }
   );
 }

@@ -37,6 +37,7 @@ import {
   getTopicSelectionsByCategory,
   openMaqroSlot,
   resetMaqroBoard,
+  resetSingleMaqroSlot,
   shuffleMaqroContents,
   upsertMaqroTopic,
 } from '../services/maqroService.js';
@@ -736,7 +737,19 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
     const selections = await getTopicSelectionsByCategory(cat.id);
     expect(selections).toHaveLength(1);
 
-    // 5. Reset papan menutup kartu kembali tapi mempertahankan daftar fasal agar boleh dipakai sesi baru
+    // 5. Buka kartu kedua lalu uji reset 1 kartu saja agar hanya kartu itu yang terbuka kuncinya
+    const targetRukun = shuffled.find((t) => t.fromFasal === 'Fasal Rukun Sholat');
+    await openMaqroSlot({ topicId: targetRukun.id });
+    const resetOneRes = await resetSingleMaqroSlot({
+      topicId: targetSholat.id,
+      reason: 'Salah klik nomor pada panggung',
+    });
+    expect(resetOneRes.status).toBe(TOPIC_STATUS.CLOSED);
+    const afterSingleReset = await getMaqroTopicsByCategory(cat.id);
+    expect(afterSingleReset.find((t) => t.id === targetSholat.id).status).toBe(TOPIC_STATUS.CLOSED);
+    expect(afterSingleReset.find((t) => t.id === targetRukun.id).status).toBe(TOPIC_STATUS.OPENED);
+
+    // 6. Reset papan menutup seluruh kartu kembali tapi mempertahankan daftar fasal agar boleh dipakai sesi baru
     await expect(resetMaqroBoard({ categoryId: cat.id, reason: '' })).rejects.toThrow(/Alasan reset/i);
     const resetRes = await resetMaqroBoard({
       categoryId: cat.id,

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
   Copy,
@@ -11,6 +12,10 @@ import {
   Volume2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import db from '../database/db.js';
+import { useCategories } from '../hooks/useCategories.js';
+import { getDrawResultsWithDetails } from '../services/drawService.js';
+import { resetMaqroBoard } from '../services/maqroService.js';
 import {
   disableAppPin,
   setAppPin,
@@ -21,10 +26,14 @@ import {
   DATE_FORMAT_OPTIONS,
   DEFAULT_SETTINGS,
   THEME_OPTIONS,
+  TOPIC_STATUS,
 } from '../utils/constants.js';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import { SelectInput, TextInput } from '../components/ui/FormFields.jsx';
+import ResetResultsModal from '../components/results/ResetResultsModal.jsx';
+import MaqroResetModal from '../components/maqro/MaqroResetModal.jsx';
 
 export default function Settings() {
   const { settings, setActiveCategoryLabel } = useOutletContext();
@@ -48,6 +57,30 @@ export default function Settings() {
   const [confirmPin, setConfirmPin] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
   const [generatedRecoveryCode, setGeneratedRecoveryCode] = useState('');
+
+  const { categories } = useCategories();
+  const allDrawResults = useLiveQuery(() => getDrawResultsWithDetails('ALL'), []) || [];
+  const allMaqroTopics = useLiveQuery(() => db.kitabTopics.toArray(), []) || [];
+  const [resetSettingsDialogOpen, setResetSettingsDialogOpen] = useState(false);
+  const [resettingDefaults, setResettingDefaults] = useState(false);
+  const [resetDrawModalOpen, setResetDrawModalOpen] = useState(false);
+  const [resetMaqroCategoryId, setResetMaqroCategoryId] = useState('');
+  const [resetMaqroModalOpen, setResetMaqroModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!resetMaqroCategoryId && categories.length > 0) {
+      setResetMaqroCategoryId(categories[0].id);
+    }
+  }, [categories, resetMaqroCategoryId]);
+
+  const maqroCategoryStats = useMemo(() => {
+    const targetTopics = allMaqroTopics.filter((t) => t.categoryId === resetMaqroCategoryId);
+    return {
+      total: targetTopics.length,
+      opened: targetTopics.filter((t) => t.status === TOPIC_STATUS.OPENED).length,
+      category: categories.find((c) => c.id === resetMaqroCategoryId) || null,
+    };
+  }, [allMaqroTopics, categories, resetMaqroCategoryId]);
 
   useEffect(() => {
     setActiveCategoryLabel('');
@@ -196,6 +229,31 @@ export default function Settings() {
       toast.success('Kode pemulihan disalin ke clipboard.');
     } catch {
       toast.error('Gagal menyalin otomatis. Catat kode secara manual.');
+    }
+  };
+
+  const handleResetSettingsToDefault = async () => {
+    setResettingDefaults(true);
+    try {
+      await updateSettings({
+        eventName: DEFAULT_SETTINGS.eventName,
+        eventSubtitle: DEFAULT_SETTINGS.eventSubtitle,
+        organizerName: DEFAULT_SETTINGS.organizerName,
+        operatorName: DEFAULT_SETTINGS.operatorName,
+        eventLogo: DEFAULT_SETTINGS.eventLogo,
+        spinDurationMs: DEFAULT_SETTINGS.spinDurationMs,
+        soundEnabled: DEFAULT_SETTINGS.soundEnabled,
+        requireInstitution: DEFAULT_SETTINGS.requireInstitution,
+        uniqueRegistrationGlobal: DEFAULT_SETTINGS.uniqueRegistrationGlobal,
+        dateFormat: DEFAULT_SETTINGS.dateFormat,
+        themePreference: DEFAULT_SETTINGS.themePreference,
+      });
+      setResetSettingsDialogOpen(false);
+      toast.success('Pengaturan umum dikembalikan ke bawaan awal (PIN & data peserta tetap aman).');
+    } catch (err) {
+      toast.error(err?.message || 'Gagal mereset pengaturan ke default.');
+    } finally {
+      setResettingDefaults(false);
     }
   };
 
@@ -430,7 +488,17 @@ export default function Settings() {
           </Card>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            icon={RotateCcw}
+            disabled={saving}
+            onClick={() => setResetSettingsDialogOpen(true)}
+          >
+            Reset ke Default
+          </Button>
           <Button type="submit" size="lg" icon={Save} loading={saving}>
             Simpan Pengaturan Umum
           </Button>
@@ -521,6 +589,107 @@ export default function Settings() {
           </form>
         </div>
       </Card>
+
+      {/* Zona Reset Simulasi & Data Panggung */}
+      <Card
+        title="Zona Reset Simulasi & Panggung"
+        subtitle="Gunakan apabila panitia selesai melakukan uji coba/gladi dan ingin mereset hasil undian atau kartu Maqro"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Reset Hasil Pengundian Spinner</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Mengembalikan peserta kategori terpilih ke status PENDING dan menghapus nomor urut
+                aktif ({allDrawResults.length} hasil aktif saat ini).
+              </p>
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                icon={RotateCcw}
+                disabled={allDrawResults.length === 0}
+                onClick={() => setResetDrawModalOpen(true)}
+              >
+                Reset Hasil Undian ({allDrawResults.length})
+              </Button>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <h3 className="text-sm font-bold text-slate-900">Reset Pilihan Maqro Kitab (1–30)</h3>
+              <p className="text-xs text-slate-500">
+                Menutup kembali kartu Maqro yang sudah dibuka peserta agar dapat dipilih ulang pada
+                sesi baru (daftar Kitab & Fasal tetap utuh).
+              </p>
+              {categories.length > 0 && (
+                <SelectInput
+                  label="Pilih Kategori Maqro"
+                  name="resetMaqroCategory"
+                  value={resetMaqroCategoryId}
+                  onChange={(e) => setResetMaqroCategoryId(e.target.value)}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} — {c.name}
+                    </option>
+                  ))}
+                </SelectInput>
+              )}
+            </div>
+            <div>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                icon={RotateCcw}
+                disabled={!maqroCategoryStats.category || maqroCategoryStats.opened === 0}
+                onClick={() => setResetMaqroModalOpen(true)}
+              >
+                Reset Papan Maqro ({maqroCategoryStats.opened} terbuka)
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <ConfirmDialog
+        isOpen={resetSettingsDialogOpen}
+        onClose={() => setResetSettingsDialogOpen(false)}
+        onConfirm={handleResetSettingsToDefault}
+        variant="warning"
+        title="Reset Pengaturan ke Default?"
+        message="Identitas acara, durasi animasi Spinner, suara, format tanggal, dan tema akan dikembalikan ke setelan awal Panyeppen. Data kategori, peserta, hasil undian, Maqro, serta PIN tidak berubah."
+        confirmLabel="Ya, Reset Pengaturan"
+        loading={resettingDefaults}
+      />
+
+      <ResetResultsModal
+        isOpen={resetDrawModalOpen}
+        onClose={() => setResetDrawModalOpen(false)}
+        categories={categories}
+        results={allDrawResults}
+        defaultCategoryId="ALL"
+      />
+
+      <MaqroResetModal
+        isOpen={resetMaqroModalOpen}
+        onClose={() => setResetMaqroModalOpen(false)}
+        category={maqroCategoryStats.category}
+        openedCount={maqroCategoryStats.opened}
+        totalSlots={maqroCategoryStats.total}
+        onConfirmReset={async ({ reason, clearSelections }) => {
+          await resetMaqroBoard({
+            categoryId: resetMaqroCategoryId,
+            reason,
+            clearSelections,
+          });
+          toast.success('Papan Maqro berhasil direset dari menu Pengaturan.');
+        }}
+      />
     </div>
   );
 }

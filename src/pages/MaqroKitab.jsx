@@ -69,6 +69,7 @@ export default function MaqroKitab() {
     shuffleTopics,
     openSlot,
     resetBoard,
+    resetSingleSlot,
   } = maqro;
 
   const [activeTab, setActiveTab] = useState('stage');
@@ -80,6 +81,7 @@ export default function MaqroKitab() {
   const [topicModalOpen, setTopicModalOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetTargetTopic, setResetTargetTopic] = useState(null);
 
   const participantsMap = useMemo(
     () => new Map(participants.map((p) => [p.id, p])),
@@ -400,16 +402,23 @@ export default function MaqroKitab() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0 sm:mt-4 lg:mt-0">
-                  {stats.opened > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      icon={RotateCcw}
-                      onClick={() => setResetModalOpen(true)}
-                    >
-                      Reset Pilihan ({stats.opened})
-                    </Button>
-                  )}
+                  <Button
+                    variant={stats.opened > 0 ? 'outline' : 'secondary'}
+                    size="sm"
+                    icon={RotateCcw}
+                    disabled={stats.opened === 0}
+                    title={
+                      stats.opened > 0
+                        ? `Reset ${stats.opened} kartu yang sudah dibuka kembali tertutup`
+                        : 'Belum ada kartu yang dibuka untuk direset'
+                    }
+                    onClick={() => {
+                      setResetTargetTopic(null);
+                      setResetModalOpen(true);
+                    }}
+                  >
+                    {stats.opened > 0 ? `Reset Pilihan (${stats.opened})` : 'Reset Pilihan'}
+                  </Button>
                 </div>
               </div>
 
@@ -687,7 +696,10 @@ export default function MaqroKitab() {
                     variant="danger"
                     size="sm"
                     icon={RotateCcw}
-                    onClick={() => setResetModalOpen(true)}
+                    onClick={() => {
+                      setResetTargetTopic(null);
+                      setResetModalOpen(true);
+                    }}
                   >
                     Reset Pilihan
                   </Button>
@@ -757,24 +769,40 @@ export default function MaqroKitab() {
                               )}
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                icon={isOpened ? Lock : Edit3}
-                                disabled={isOpened}
-                                title={
-                                  isOpened
-                                    ? 'Reset papan Maqro terlebih dahulu untuk mengubah nomor yang sudah dibuka'
-                                    : 'Ubah materi kitab dan batas fasal'
-                                }
-                                onClick={() => {
-                                  if (isOpened) return;
-                                  setEditingTopic(topic);
-                                  setTopicModalOpen(true);
-                                }}
-                              >
-                                {isOpened ? 'Terkunci' : 'Ubah'}
-                              </Button>
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                {isOpened && (
+                                  <Button
+                                    variant="danger"
+                                    size="sm"
+                                    icon={RotateCcw}
+                                    title={`Reset kartu #${topic.slotNumber} agar terbuka kuncinya`}
+                                    onClick={() => {
+                                      setResetTargetTopic(topic);
+                                      setResetModalOpen(true);
+                                    }}
+                                  >
+                                    Reset
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  icon={isOpened ? Lock : Edit3}
+                                  disabled={isOpened}
+                                  title={
+                                    isOpened
+                                      ? 'Reset nomor ini terlebih dahulu untuk mengubah materinya'
+                                      : 'Ubah materi kitab dan batas fasal'
+                                  }
+                                  onClick={() => {
+                                    if (isOpened) return;
+                                    setEditingTopic(topic);
+                                    setTopicModalOpen(true);
+                                  }}
+                                >
+                                  {isOpened ? 'Terkunci' : 'Ubah'}
+                                </Button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -837,7 +865,10 @@ export default function MaqroKitab() {
                         {formatDateTime(sel.selectedAt, settings.dateFormat)}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone="gold">#{sel.slotNumber}</Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone="gold">#{sel.slotNumber}</Badge>
+                          {sel.cancelledAt && <Badge tone="slate">Direset</Badge>}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-semibold text-slate-900">
                         {sel.kitabName || '-'}
@@ -900,11 +931,21 @@ export default function MaqroKitab() {
 
       <MaqroResetModal
         isOpen={resetModalOpen}
-        onClose={() => setResetModalOpen(false)}
+        onClose={() => {
+          setResetModalOpen(false);
+          setResetTargetTopic(null);
+        }}
         category={activeCategory}
+        topic={resetTargetTopic}
         openedCount={stats.opened}
         totalSlots={stats.total}
-        onConfirmReset={resetBoard}
+        onConfirmReset={async ({ topicId, reason, clearSelections }) => {
+          if (topicId) {
+            await resetSingleSlot({ topicId, reason });
+          } else {
+            await resetBoard({ reason, clearSelections });
+          }
+        }}
       />
     </div>
   );

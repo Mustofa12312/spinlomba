@@ -299,5 +299,51 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
     expect(lockedCard7).toBeDisabled();
     await user.click(lockedCard7);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Uji tombol Reset per 1 kartu di tab Kelola Fasal 1-30 membuka kunci kartu #7 kembali
+    await user.click(screen.getByRole('button', { name: /Kelola Fasal 1–30/i }));
+    const lockedRow7 = await waitFor(() => screen.getByText('#7').closest('tr'));
+    await user.click(within(lockedRow7).getByRole('button', { name: /^Reset$/i }));
+    const resetDialog = screen.getByRole('dialog');
+    await user.click(within(resetDialog).getByRole('button', { name: /Salah klik nomor kartu/i }));
+    await user.type(within(resetDialog).getByPlaceholderText('RESET'), 'RESET');
+    await user.click(within(resetDialog).getByRole('button', { name: /Reset Kartu #7/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Papan Pilihan \(Panggung\)/i }));
+    const unlockedCard7 = await waitFor(() =>
+      screen.getByRole('button', { name: 'Buka Maqro nomor 7' })
+    );
+    expect(unlockedCard7).not.toBeDisabled();
+  });
+
+  it('Halaman Pengaturan menyediakan Reset ke Default dan Zona Reset Simulasi', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/settings');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Pengaturan Aplikasi' })).toBeInTheDocument();
+    });
+
+    const eventNameInput = screen.getByLabelText(/Nama Acara/i);
+    await user.clear(eventNameInput);
+    await user.type(eventNameInput, 'Acara Uji Coba Sementara');
+    await user.click(screen.getByRole('button', { name: /Simpan Pengaturan Umum/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Pengaturan aplikasi berhasil disimpan secara lokal/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Reset ke Default/i }));
+    const confirmDialog = screen.getByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: /Ya, Reset Pengaturan/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Nama Acara/i)).toHaveValue('Musabaqoh Qiroatul Kitab');
+    });
+    expect(screen.getByRole('heading', { name: /Zona Reset Simulasi & Panggung/i })).toBeInTheDocument();
   });
 });

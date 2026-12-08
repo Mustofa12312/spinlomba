@@ -194,6 +194,18 @@ export default function Spinner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {spinner.drawnParticipants.length > 0 && !spinner.isSpinning && (
+              <Button
+                variant="outline"
+                size="md"
+                icon={RotateCcw}
+                onClick={() => setResetModalOpen(true)}
+                className="py-2.5"
+                title="Reset hasil pengundian pada kategori ini"
+              >
+                Reset Hasil
+              </Button>
+            )}
             <Button
               variant="outlineEmerald"
               size="md"
