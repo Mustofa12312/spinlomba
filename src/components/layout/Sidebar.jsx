@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Award,
+  BookOpenCheck,
   Disc3,
   FileBarChart2,
   FolderKanban,
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { to: '/categories', label: 'Kategori', icon: FolderKanban },
   { to: '/participants', label: 'Peserta', icon: Users },
   { to: '/spinner', label: 'Spinner', icon: Disc3 },
+  { to: '/maqro', label: 'Maqro Kitab', icon: BookOpenCheck },
   { to: '/results', label: 'Hasil Pengundian', icon: Award },
   { to: '/reports', label: 'Laporan', icon: FileBarChart2 },
   { to: '/backup', label: 'Backup & Restore', icon: HardDriveDownload },

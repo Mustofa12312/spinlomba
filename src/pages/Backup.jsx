@@ -32,20 +32,22 @@ export default function Backup() {
   }, [setActiveCategoryLabel]);
 
   const currentStats = useLiveQuery(async () => {
-    const [categories, participants, drawResults, drawHistory, auditLogs] =
+    const [categories, participants, drawResults, drawHistory, kitabTopics, auditLogs] =
       await Promise.all([
         db.categories.count(),
         db.participants.count(),
         db.drawResults.count(),
         db.drawHistory.count(),
+        db.kitabTopics.count(),
         db.auditLogs.count(),
       ]);
-    return { categories, participants, drawResults, drawHistory, auditLogs };
+    return { categories, participants, drawResults, drawHistory, kitabTopics, auditLogs };
   }, []) || {
     categories: 0,
     participants: 0,
     drawResults: 0,
     drawHistory: 0,
+    kitabTopics: 0,
     auditLogs: 0,
   };
 
@@ -179,11 +181,12 @@ export default function Backup() {
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
               { label: 'Kategori', value: currentStats.categories },
               { label: 'Peserta', value: currentStats.participants },
               { label: 'Hasil Aktif', value: currentStats.drawResults },
+              { label: 'Slot Maqro', value: currentStats.kitabTopics },
               { label: 'Riwayat Koreksi', value: currentStats.drawHistory },
               { label: 'Audit Log', value: currentStats.auditLogs },
             ].map((stat) => (
@@ -267,7 +270,8 @@ export default function Backup() {
                   <p className="mt-1">
                     Data pulih: {restoreSuccessInfo.categoriesCount} kategori,{' '}
                     {restoreSuccessInfo.participantsCount} peserta,{' '}
-                    {restoreSuccessInfo.drawResultsCount} hasil aktif.
+                    {restoreSuccessInfo.drawResultsCount} hasil aktif,{' '}
+                    {restoreSuccessInfo.kitabTopicsCount ?? 0} slot Maqro.
                   </p>
                 </div>
               </div>

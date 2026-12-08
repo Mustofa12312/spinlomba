@@ -5,6 +5,7 @@ import Dashboard from '../pages/Dashboard.jsx';
 import Categories from '../pages/Categories.jsx';
 import Participants from '../pages/Participants.jsx';
 import Spinner from '../pages/Spinner.jsx';
+import MaqroKitab from '../pages/MaqroKitab.jsx';
 import DrawResults from '../pages/DrawResults.jsx';
 import Reports from '../pages/Reports.jsx';
 import Backup from '../pages/Backup.jsx';
@@ -20,6 +21,7 @@ export default function AppRoutes({ settings, onLockApp }) {
         <Route path="/categories" element={<Categories />} />
         <Route path="/participants" element={<Participants />} />
         <Route path="/spinner" element={<Spinner />} />
+        <Route path="/maqro" element={<MaqroKitab />} />
         <Route path="/results" element={<DrawResults />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/backup" element={<Backup />} />

@@ -371,9 +371,10 @@ export default function Reports() {
                               tone={
                                 log.action === 'DRAW_CORRECTION' ||
                                 log.action === 'DRAW_RESET' ||
+                                log.action === 'MAQRO_RESET' ||
                                 log.action === 'CATEGORY_CASCADE_DELETE'
                                   ? 'red'
-                                  : log.action === 'DRAW_SUCCESS'
+                                  : log.action === 'DRAW_SUCCESS' || log.action === 'MAQRO_OPEN'
                                     ? 'emerald'
                                     : 'slate'
                               }

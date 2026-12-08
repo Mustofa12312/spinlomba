@@ -1,10 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Maximize2, Minimize2, MonitorPlay } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  BookOpenCheck,
+  CheckCircle2,
+  Maximize2,
+  Minimize2,
+  MonitorPlay,
+  User,
+} from 'lucide-react';
 import {
   PROJECTOR_CHANNEL_NAME,
   PROJECTOR_STATE_STORAGE_KEY,
 } from '../hooks/useSpinner.js';
-import { DEFAULT_LOGO_PATH } from '../utils/constants.js';
+import { DEFAULT_LOGO_PATH, TOPIC_STATUS } from '../utils/constants.js';
 import { formatDateTime } from '../utils/date.js';
 import SpinWheel from '../components/spinner/SpinWheel.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -97,9 +106,11 @@ export default function ProjectorView({ settings }) {
                 {stage.activeCategory.code} — {stage.activeCategory.name}
               </div>
               <div className="text-sm font-bold text-white tabular-nums">
-                {stage.isComplete
-                  ? 'Pengundian Selesai'
-                  : `Tersisa ${stage.pendingCount} / ${stage.activeCategory.totalParticipants} · Berikutnya #${stage.nextSequence}`}
+                {stage.stageType === 'MAQRO'
+                  ? `Maqro 1–30 · ${stage.maqroStats?.closed ?? 0} / ${stage.maqroStats?.total ?? 0} Nomor Tersedia`
+                  : stage.isComplete
+                    ? 'Pengundian Selesai'
+                    : `Tersisa ${stage.pendingCount} / ${stage.activeCategory.totalParticipants} · Berikutnya #${stage.nextSequence}`}
               </div>
             </div>
           )}
@@ -122,9 +133,150 @@ export default function ProjectorView({ settings }) {
             <MonitorPlay className="w-12 h-12 text-gold-300 mx-auto" />
             <h2 className="text-xl font-bold">Layar Proyektor Siap</h2>
             <p className="text-sm text-emerald-100/80">
-              Menunggu sinkronisasi dari halaman <strong>Spinner</strong> pada dashboard admin di
-              browser ini.
+              Menunggu sinkronisasi dari halaman <strong>Spinner</strong> atau{' '}
+              <strong>Maqro Kitab</strong> pada dashboard admin di browser ini.
             </p>
+          </div>
+        ) : stage.stageType === 'MAQRO' ? (
+          <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Papan Nomor 1-30 */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="text-xs font-bold uppercase tracking-widest text-gold-300">
+                  Papan Pilihan Nomor Maqro
+                </span>
+                {stage.selectedParticipant && (
+                  <Badge tone="gold">
+                    Peserta Tampil:{' '}
+                    {stage.selectedParticipant.sequenceNumber
+                      ? `#${stage.selectedParticipant.sequenceNumber} `
+                      : ''}
+                    {stage.selectedParticipant.name}
+                  </Badge>
+                )}
+              </div>
+
+              {(stage.maqroTopics || []).length === 0 ? (
+                <div className="p-8 rounded-3xl bg-emerald-900/50 border border-emerald-700/70 text-center text-sm text-emerald-100">
+                  Admin belum menyiapkan slot nomor Maqro untuk kategori ini.
+                </div>
+              ) : (
+                <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5 sm:gap-3">
+                  {(stage.maqroTopics || []).map((topic) => {
+                    const isOpened = topic.status === TOPIC_STATUS.OPENED;
+                    const isJustRevealed = stage.lastRevealed?.slotNumber === topic.slotNumber;
+                    return (
+                      <div
+                        key={topic.id}
+                        className={`rounded-2xl border-2 p-3 flex flex-col items-center justify-center min-h-[76px] transition-all ${
+                          isJustRevealed
+                            ? 'bg-gradient-to-br from-amber-400 to-amber-500 text-emerald-950 border-white shadow-gold scale-[1.03]'
+                            : isOpened
+                              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/70 opacity-75'
+                              : 'bg-emerald-800/70 text-white border-emerald-500/60 shadow-sm'
+                        }`}
+                      >
+                        <span className="text-xl sm:text-2xl font-black tabular-nums">
+                          {topic.slotNumber}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider mt-0.5 flex items-center gap-1">
+                          {isOpened ? (
+                            <>
+                              <CheckCircle2 className="w-3 h-3" />
+                              Terbuka
+                            </>
+                          ) : (
+                            <>
+                              <BookOpen className="w-3 h-3 text-gold-300" />
+                              Tertutup
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Spotlight Fasal Maqro */}
+            <div className="lg:col-span-5">
+              {stage.lastRevealed ? (
+                <div className="p-7 sm:p-8 rounded-3xl bg-white text-slate-900 border-4 border-gold-400 shadow-2xl space-y-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center justify-center px-5 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 font-black text-3xl shadow-gold tabular-nums">
+                      #{stage.lastRevealed.slotNumber}
+                    </span>
+                    <Badge tone="emerald">{stage.activeCategory.code}</Badge>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 flex items-center gap-1.5">
+                      <BookOpenCheck className="w-4 h-4" />
+                      Kitab Musabaqoh
+                    </p>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                      {stage.lastRevealed.kitabName || '(Kitab belum diisi)'}
+                    </h2>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        Dari Fasal
+                      </p>
+                      <p className="text-lg font-extrabold text-emerald-950 mt-0.5">
+                        {stage.lastRevealed.fromFasal || '-'}
+                      </p>
+                    </div>
+
+                    <div className="flex justify-center">
+                      <ArrowRight className="w-5 h-5 text-amber-500 rotate-90" />
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                        Sampai Fasal
+                      </p>
+                      <p className="text-lg font-extrabold text-amber-950 mt-0.5">
+                        {stage.lastRevealed.toFasal || '-'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {stage.lastRevealed.notes && (
+                    <p className="text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+                      {stage.lastRevealed.notes}
+                    </p>
+                  )}
+
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                      <User className="w-4 h-4 text-emerald-700" />
+                      {stage.lastRevealed.participantName
+                        ? `${stage.lastRevealed.sequenceNumber ? `#${stage.lastRevealed.sequenceNumber} ` : ''}${stage.lastRevealed.participantName}`
+                        : 'Peserta Panggung'}
+                    </span>
+                    {stage.lastRevealed.selectedAt && (
+                      <span>{formatDateTime(stage.lastRevealed.selectedAt, settings?.dateFormat)}</span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 rounded-3xl bg-emerald-900/50 border border-emerald-700/70 text-center space-y-2">
+                  <p className="text-xs uppercase tracking-widest text-gold-300 font-bold">
+                    Menunggu Pilihan Peserta
+                  </p>
+                  <p className="text-lg font-semibold text-white">
+                    Silakan pilih nomor antara 1 sampai {stage.maqroStats?.total || 30}
+                  </p>
+                  <p className="text-xs text-emerald-200/80">
+                    Kitab beserta batas fasal awal & akhir akan tampil otomatis setelah nomor
+                    dibuka.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
