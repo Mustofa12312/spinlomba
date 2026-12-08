@@ -11,13 +11,14 @@ import {
   upsertMaqroTopic,
 } from '../services/maqroService.js';
 import { playErrorSound, playTickSound, playWinFanfare } from '../services/soundService.js';
+import { updateSettings } from '../services/settingsService.js';
 import { TOPIC_STATUS } from '../utils/constants.js';
 import { PROJECTOR_CHANNEL_NAME, PROJECTOR_STATE_STORAGE_KEY } from './useSpinner.js';
 
 const LAST_CATEGORY_STORAGE_KEY = 'panyeppen_spin_active_category_id';
 const EMPTY_LIST = [];
 
-export function useMaqro(categories = [], settings = {}, onUpdateSettings = null) {
+export function useMaqro(categories = [], settings = {}) {
   const [selectedCategoryId, setSelectedCategoryIdState] = useState(() => {
     try {
       return localStorage.getItem(LAST_CATEGORY_STORAGE_KEY) || '';
@@ -126,22 +127,18 @@ export function useMaqro(categories = [], settings = {}, onUpdateSettings = null
     return { total, opened, closed, configured };
   }, [topics]);
 
-  const setLockAfterOpen = useCallback(
-    async (nextLocked) => {
-      if (typeof onUpdateSettings !== 'function') return;
-      try {
-        await onUpdateSettings({ maqroLockAfterOpen: Boolean(nextLocked) });
-        toast.success(
-          nextLocked
-            ? 'Mode Kunci Aktif: nomor yang dibuka tidak bisa dipilih ulang.'
-            : 'Mode Bebas Aktif: peserta boleh memilih nomor yang sama berulang kali.'
-        );
-      } catch (err) {
-        toast.error(err.message || 'Gagal memperbarui pengaturan kunci Maqro.');
-      }
-    },
-    [onUpdateSettings]
-  );
+  const setLockAfterOpen = useCallback(async (nextLocked) => {
+    try {
+      await updateSettings({ maqroLockAfterOpen: Boolean(nextLocked) });
+      toast.success(
+        nextLocked
+          ? 'Mode Kunci Aktif: nomor yang dibuka tidak bisa dipilih ulang.'
+          : 'Mode Bebas Aktif: peserta boleh memilih nomor yang sama berulang kali.'
+      );
+    } catch (err) {
+      toast.error(err.message || 'Gagal memperbarui pengaturan kunci Maqro.');
+    }
+  }, []);
 
   const generateSlots = useCallback(
     async (options = {}) => {
