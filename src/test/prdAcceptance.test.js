@@ -24,10 +24,22 @@ import {
 } from '../services/drawService.js';
 import {
   autoDetectColumnMapping,
+  autoDetectMaqroColumnMapping,
   buildExportWorkbook,
   parseExcelWorkbook,
   validateImportRows,
+  validateMaqroImportRows,
 } from '../services/excelService.js';
+import {
+  bulkImportMaqroTopics,
+  generateMaqroSlots,
+  getMaqroTopicsByCategory,
+  getTopicSelectionsByCategory,
+  openMaqroSlot,
+  resetMaqroBoard,
+  shuffleMaqroContents,
+  upsertMaqroTopic,
+} from '../services/maqroService.js';
 import {
   createBackupPayload,
   parseAndValidateBackupFile,
@@ -47,6 +59,7 @@ import {
   CORRECTION_TYPES,
   PARTICIPANT_STATUS,
   SCHEMA_VERSION,
+  TOPIC_STATUS,
 } from '../utils/constants.js';
 
 function createExcelFileFromRows(sheetName, aoaRows) {
@@ -644,5 +657,163 @@ describe('Panyeppen — Skenario Penerimaan PRD (TC-01 s.d. TC-20 & Aturan Bisni
     expect(await verifyRecoveryAndDisablePin(pinResult.recoveryCode)).toBe(true);
     const currentSettings = await db.settings.get('app_settings');
     expect(currentSettings.pinEnabled).toBe(false);
+  });
+
+  it('Maqro Kitab (1–30): buat 30 slot, atur fasal Dari–Sampai, acak CSPRNG, buka kartu, dan reset papan', async () => {
+    const cat = await createCategory({ code: 'MQK', name: 'Musabaqoh Qiroatul Kitab' });
+    const p1 = await createParticipant({
+      name: 'Santri Pembuka 1',
+      institution: 'PP. Miftahul Ulum',
+      categoryId: cat.id,
+      registrationNumber: 'MQK-01',
+    });
+    const draw = await drawParticipant(cat.id);
+
+    // 1. Buat 30 slot otomatis
+    const genRes = await generateMaqroSlots(cat.id, {
+      count: 30,
+      defaultKitabName: 'Fathul Qorib',
+    });
+    expect(genRes.createdCount).toBe(30);
+    expect(genRes.totalCount).toBe(30);
+
+    // 2. Edit slot #7 dan #14 dengan batas Dari Fasal -> Sampai Fasal
+    await upsertMaqroTopic({
+      categoryId: cat.id,
+      slotNumber: 7,
+      kitabName: 'Fathul Qorib',
+      fromFasal: 'Fasal Syarat Wajib Sholat',
+      toFasal: 'Fasal Syarat Sah Sholat',
+      notes: 'Hal. 12–14',
+    });
+    await upsertMaqroTopic({
+      categoryId: cat.id,
+      slotNumber: 14,
+      kitabName: 'Fathul Qorib',
+      fromFasal: 'Fasal Rukun Sholat',
+      toFasal: 'Fasal Sujud Sahwi',
+    });
+
+    // 3. Acak posisi isi nomor dengan Web Crypto CSPRNG
+    const shuffled = await shuffleMaqroContents(cat.id);
+    expect(shuffled).toHaveLength(30);
+    const targetSholat = shuffled.find((t) => t.fromFasal === 'Fasal Syarat Wajib Sholat');
+    expect(targetSholat).toBeDefined();
+    expect(targetSholat.toFasal).toBe('Fasal Syarat Sah Sholat');
+
+    // 4. Peserta membuka nomor pilihannya (mode terkunci)
+    const openRes = await openMaqroSlot({
+      topicId: targetSholat.id,
+      participantId: p1.id,
+      lockAfterOpen: true,
+    });
+    expect(openRes.topic.status).toBe(TOPIC_STATUS.OPENED);
+    expect(openRes.selection.participantName).toBe('Santri Pembuka 1');
+    expect(openRes.selection.drawSequenceNumber).toBe(draw.drawResult.sequenceNumber);
+
+    // Nomor terkunci tidak boleh dibuka lagi
+    await expect(
+      openMaqroSlot({
+        topicId: targetSholat.id,
+        lockAfterOpen: true,
+      })
+    ).rejects.toThrow(/sudah dibuka/i);
+
+    // Tidak boleh mengacak ulang ketika ada kartu yang sudah terbuka
+    await expect(shuffleMaqroContents(cat.id)).rejects.toThrow(/sudah dibuka/i);
+
+    // 5. Mode bebas (lockAfterOpen = false) boleh dibuka berulang
+    const targetRukun = shuffled.find((t) => t.fromFasal === 'Fasal Rukun Sholat');
+    const freeOpen1 = await openMaqroSlot({
+      topicId: targetRukun.id,
+      lockAfterOpen: false,
+    });
+    expect(freeOpen1.topic.status).toBe(TOPIC_STATUS.CLOSED);
+    const freeOpen2 = await openMaqroSlot({
+      topicId: targetRukun.id,
+      lockAfterOpen: false,
+    });
+    expect(freeOpen2.topic.openedCount).toBe(2);
+
+    const selections = await getTopicSelectionsByCategory(cat.id);
+    expect(selections).toHaveLength(3);
+
+    // 6. Reset papan menutup kartu kembali tapi mempertahankan daftar fasal
+    await expect(resetMaqroBoard({ categoryId: cat.id, reason: '' })).rejects.toThrow(/Alasan reset/i);
+    const resetRes = await resetMaqroBoard({
+      categoryId: cat.id,
+      reason: 'Gladi selesai, mulai babak final',
+    });
+    expect(resetRes.resetSlotsCount).toBe(1);
+    const afterReset = await getMaqroTopicsByCategory(cat.id);
+    expect(afterReset.every((t) => t.status === TOPIC_STATUS.CLOSED)).toBe(true);
+    expect(afterReset.some((t) => t.fromFasal === 'Fasal Syarat Wajib Sholat')).toBe(true);
+  });
+
+  it('Maqro Import Excel, Backup v2 & Kompatibilitas Backup v1', async () => {
+    const cat = await createCategory({ code: 'FIQ', name: 'Fiqih Dasar' });
+
+    const maqroFile = createExcelFileFromRows('Maqro', [
+      ['Nomor', 'Nama Kitab', 'Dari Fasal', 'Sampai Fasal', 'Keterangan'],
+      [1, 'Safinatun Najah', 'Fasal Rukun Islam', 'Fasal Rukun Iman', 'Hal. 3'],
+      [2, 'Safinatun Najah', 'Fasal Syarat Wudhu', 'Fasal Fardhu Wudhu', 'Hal. 6'],
+      [2, 'Duplikat Nomor', 'Fasal A', 'Fasal B', 'Harus gagal'],
+    ]);
+
+    const parsed = await parseExcelWorkbook(maqroFile);
+    const { headers, rows } = parsed.extractSheet('Maqro');
+    const mapping = autoDetectMaqroColumnMapping(headers);
+    expect(mapping.slotNumber).toBe('Nomor');
+    expect(mapping.kitabName).toBe('Nama Kitab');
+    expect(mapping.fromFasal).toBe('Dari Fasal');
+    expect(mapping.toFasal).toBe('Sampai Fasal');
+
+    const validation = validateMaqroImportRows({ rows, mapping, existingTopics: [] });
+    expect(validation.validCount).toBe(2);
+    expect(validation.invalidCount).toBe(1);
+
+    const imported = await bulkImportMaqroTopics(cat.id, validation.validRows);
+    expect(imported.createdCount).toBe(2);
+
+    const opened = await openMaqroSlot({
+      categoryId: cat.id,
+      slotNumber: 1,
+      lockAfterOpen: true,
+    });
+    expect(opened.topic.fromFasal).toBe('Fasal Rukun Islam');
+
+    // Export Backup v2 & Restore
+    const backupV2 = await createBackupPayload();
+    expect(backupV2.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(backupV2.kitabTopics).toHaveLength(2);
+    expect(backupV2.topicSelections).toHaveLength(1);
+
+    await db.kitabTopics.clear();
+    await db.topicSelections.clear();
+    const restoreV2 = await restoreFromBackupData(backupV2, { sourceFileName: 'v2.json' });
+    expect(restoreV2.kitabTopicsCount).toBe(2);
+    expect(restoreV2.topicSelectionsCount).toBe(1);
+
+    // Uji Kompatibilitas Backup v1 (tanpa tabel kitabTopics & topicSelections)
+    const legacyV1Payload = {
+      appName: APP_NAME,
+      backupVersion: '1.0',
+      schemaVersion: 1,
+      exportedAt: backupV2.exportedAt,
+      categories: backupV2.categories,
+      participants: backupV2.participants,
+      drawResults: backupV2.drawResults,
+      drawHistory: backupV2.drawHistory,
+      auditLogs: backupV2.auditLogs,
+      settings: backupV2.settings,
+    };
+    const v1File = new File([JSON.stringify(legacyV1Payload)], 'legacy_v1.json', {
+      type: 'application/json',
+    });
+    const v1Check = await parseAndValidateBackupFile(v1File);
+    expect(v1Check.valid).toBe(true);
+    const v1Restore = await restoreFromBackupData(v1Check.data, { sourceFileName: 'legacy_v1.json' });
+    expect(v1Restore.kitabTopicsCount).toBe(0);
+    expect(v1Restore.categoriesCount).toBe(1);
   });
 });

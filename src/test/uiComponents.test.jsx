@@ -21,6 +21,7 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
     expect(screen.getByText('Kategori')).toBeInTheDocument();
     expect(screen.getByText('Peserta')).toBeInTheDocument();
     expect(screen.getByText('Spinner')).toBeInTheDocument();
+    expect(screen.getByText('Maqro Kitab')).toBeInTheDocument();
     expect(screen.getByText('Hasil Pengundian')).toBeInTheDocument();
     expect(screen.getByText('Laporan')).toBeInTheDocument();
     expect(screen.getByText('Backup & Restore')).toBeInTheDocument();
@@ -227,5 +228,63 @@ describe('Panyeppen — Pengujian Antarmuka React (UI & Navigasi)', () => {
       expect(screen.queryByText(/Akses Panitia Terkunci/i)).not.toBeInTheDocument();
       expect(screen.getByText('Musabaqoh Qiroatul Kitab')).toBeInTheDocument();
     });
+  });
+
+  it('Alur UI Maqro Kitab (1–30): Buat 30 slot, atur Dari–Sampai Fasal, lalu buka kartu di panggung', async () => {
+    const cat = await createCategory({ code: 'MQK', name: 'Qiroatul Kitab' });
+    await createParticipant({
+      name: 'Ahmad Maqro',
+      institution: 'PP. Panyeppen',
+      categoryId: cat.id,
+    });
+    await drawParticipant(cat.id);
+
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/maqro');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Buat Slot 1–30 Otomatis/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Buat Slot 1–30 Otomatis/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Buka Maqro nomor 1' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Buka Maqro nomor 30' })).toBeInTheDocument();
+    });
+
+    // Pindah ke tab Kelola Fasal 1-30 dan ubah slot #7
+    await user.click(screen.getByRole('button', { name: /Kelola Fasal 1–30/i }));
+    const row7 = await waitFor(() => screen.getByText('#7').closest('tr'));
+    await user.click(within(row7).getByRole('button', { name: /Ubah/i }));
+
+    const editDialog = screen.getByRole('dialog');
+    await user.type(within(editDialog).getByLabelText(/Nama Kitab/i), 'Fathul Qorib');
+    await user.type(
+      within(editDialog).getByLabelText(/Dari Fasal/i),
+      'Fasal Syarat Wajib Sholat'
+    );
+    await user.type(within(editDialog).getByLabelText(/Sampai Fasal/i), 'Fasal Rukun Sholat');
+    await user.click(within(editDialog).getByRole('button', { name: /Simpan Materi Fasal/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('Fasal Syarat Wajib Sholat')).toBeInTheDocument();
+    });
+
+    // Kembali ke Papan Pilihan & buka kartu #7 sebagai peserta tampil
+    await user.click(screen.getByRole('button', { name: /Papan Pilihan \(Panggung\)/i }));
+    const selectParticipant = screen.getByLabelText(/Peserta Tampil Saat Ini/i);
+    const participantOption = within(selectParticipant).getByText(/#1 · Ahmad Maqro/i);
+    await user.selectOptions(selectParticipant, participantOption.value);
+
+    await user.click(screen.getByRole('button', { name: 'Buka Maqro nomor 7' }));
+
+    const revealDialog = await waitFor(() => screen.getByRole('dialog'));
+    expect(within(revealDialog).getByText('Fathul Qorib')).toBeInTheDocument();
+    expect(within(revealDialog).getByText('Fasal Syarat Wajib Sholat')).toBeInTheDocument();
+    expect(within(revealDialog).getByText('Fasal Rukun Sholat')).toBeInTheDocument();
+    expect(within(revealDialog).getByText(/Ahmad Maqro/i)).toBeInTheDocument();
   });
 });
