@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
+const isFileBuild = process.env.BUILD_FILE === 'true';
+const basePath = isFileBuild ? './' : '/';
+
 function offlinePrecacheManifestPlugin() {
   return {
     name: 'offline-precache-manifest',
@@ -10,7 +13,8 @@ function offlinePrecacheManifestPlugin() {
       const distDir = path.resolve(process.cwd(), 'dist');
       if (!fs.existsSync(distDir)) return;
 
-      const urls = ['./'];
+      const prefix = isFileBuild ? './' : '/';
+      const urls = [prefix];
       const walk = (dir) => {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
           const fullPath = path.join(dir, entry.name);
@@ -19,7 +23,7 @@ function offlinePrecacheManifestPlugin() {
           } else {
             const rel = path.relative(distDir, fullPath).split(path.sep).join('/');
             if (rel === 'sw.js' || rel === 'sw-precache-manifest.json') continue;
-            urls.push(encodeURI(`./${rel}`));
+            urls.push(encodeURI(`${prefix}${rel}`));
           }
         }
       };
@@ -35,7 +39,7 @@ function offlinePrecacheManifestPlugin() {
 
 export default defineConfig({
   plugins: [react(), offlinePrecacheManifestPlugin()],
-  base: './',
+  base: basePath,
   build: {
     outDir: 'dist',
     sourcemap: false,

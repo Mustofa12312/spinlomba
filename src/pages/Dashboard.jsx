@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  BookOpenCheck,
   Disc3,
   FileSpreadsheet,
   FolderPlus,
@@ -124,6 +125,9 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Button variant="gold" icon={Disc3} onClick={() => navigate('/spinner')}>
               Buka Spinner
+            </Button>
+            <Button variant="secondary" icon={BookOpenCheck} onClick={() => navigate('/maqro')}>
+              Maqro Kitab (1–30)
             </Button>
             <Button
               variant="secondary"

@@ -327,7 +327,7 @@ export default function Backup() {
                 </div>
 
                 {/* Preview Ringkasan */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-white p-3 rounded-xl border border-amber-200">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs bg-white p-3 rounded-xl border border-amber-200">
                   <div>
                     <span className="text-slate-400 block">Kategori</span>
                     <span className="font-bold text-slate-900">
@@ -344,6 +344,18 @@ export default function Backup() {
                     <span className="text-slate-400 block">Hasil Aktif</span>
                     <span className="font-bold text-slate-900">
                       {parsedState.summary.drawResultsCount}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Slot Maqro</span>
+                    <span className="font-bold text-slate-900">
+                      {parsedState.summary.kitabTopicsCount ?? 0}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Pilihan Maqro</span>
+                    <span className="font-bold text-slate-900">
+                      {parsedState.summary.topicSelectionsCount ?? 0}
                     </span>
                   </div>
                   <div>

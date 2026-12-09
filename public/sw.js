@@ -1,5 +1,5 @@
-const CACHE_NAME = 'panyeppen-offline-v1';
-const MANIFEST_URL = './sw-precache-manifest.json';
+const CACHE_NAME = 'panyeppen-offline-v2';
+const MANIFEST_URL = new URL('sw-precache-manifest.json', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -50,8 +50,9 @@ self.addEventListener('fetch', (event) => {
           return networkRes;
         } catch {
           const cachedIndex =
+            (await caches.match('/index.html', { ignoreSearch: true })) ||
             (await caches.match('./index.html', { ignoreSearch: true })) ||
-            (await caches.match('/index.html', { ignoreSearch: true }));
+            (await caches.match('/', { ignoreSearch: true }));
           if (cachedIndex) return cachedIndex;
           throw new Error('Halaman offline belum tersimpan di cache.');
         }
