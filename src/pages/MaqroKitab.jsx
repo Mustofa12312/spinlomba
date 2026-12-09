@@ -807,6 +807,7 @@ export default function MaqroKitab() {
                         <th className="px-4 py-3 font-bold">Nama Kitab</th>
                         <th className="px-4 py-3 font-bold">Dari Fasal</th>
                         <th className="px-4 py-3 font-bold">Sampai Fasal</th>
+                        <th className="px-4 py-3 font-bold">Keterangan</th>
                         <th className="px-4 py-3 font-bold">Status</th>
                         <th className="px-4 py-3 font-bold text-right w-28">Aksi</th>
                       </tr>
@@ -837,16 +838,6 @@ export default function MaqroKitab() {
                                   </span>
                                 )}
                               </span>
-                              {topic.notes && (
-                                <p
-                                  dir={resolveTextDirection(topic.notes)}
-                                  className={`text-xs font-normal text-slate-500 mt-0.5 whitespace-pre-wrap ${
-                                    getArabicTextProps(topic.notes, 'text-sm leading-relaxed').className
-                                  }`}
-                                >
-                                  {topic.notes}
-                                </p>
-                              )}
                             </td>
                             <td className="px-4 py-3 text-slate-700">
                               <span
@@ -868,6 +859,16 @@ export default function MaqroKitab() {
                                 }`}
                               >
                                 {topic.toFasal || <span className="text-slate-400 italic">-</span>}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-xs text-slate-600">
+                              <span
+                                dir={resolveTextDirection(topic.notes)}
+                                className={`block whitespace-pre-wrap ${
+                                  getArabicTextProps(topic.notes, 'text-sm leading-relaxed').className
+                                }`}
+                              >
+                                {topic.notes || <span className="text-slate-400 italic">-</span>}
                               </span>
                             </td>
                             <td className="px-4 py-3">
@@ -966,6 +967,7 @@ export default function MaqroKitab() {
                     <th className="px-4 py-3 font-bold">Nomor</th>
                     <th className="px-4 py-3 font-bold">Nama Kitab</th>
                     <th className="px-4 py-3 font-bold">Batas Fasal</th>
+                    <th className="px-4 py-3 font-bold">Keterangan</th>
                     <th className="px-4 py-3 font-bold">Peserta</th>
                   </tr>
                 </thead>
@@ -1011,6 +1013,16 @@ export default function MaqroKitab() {
                             {sel.toFasal || '-'}
                           </span>
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        <span
+                          dir={resolveTextDirection(sel.notes)}
+                          className={`block whitespace-pre-wrap ${
+                            getArabicTextProps(sel.notes, 'text-sm leading-relaxed').className
+                          }`}
+                        >
+                          {sel.notes || <span className="text-slate-400 italic">-</span>}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {sel.participantName ? (
