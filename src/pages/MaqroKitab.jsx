@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
-  ArrowRight,
+  ArrowLeft,
   BookOpen,
   Download,
   Edit3,
@@ -591,22 +591,32 @@ export default function MaqroKitab() {
                         {lastRevealedDisplay.kitabName || '(Kitab belum diisi)'}
                       </p>
                       <div className="text-xs sm:text-sm text-emerald-100 flex flex-wrap items-center gap-2">
-                        <span
-                          dir={resolveTextDirection(lastRevealedDisplay.fromFasal)}
-                          className={`font-semibold text-white whitespace-pre-wrap ${
-                            getArabicTextProps(lastRevealedDisplay.fromFasal, 'text-base leading-relaxed').className
-                          }`}
-                        >
-                          {lastRevealedDisplay.fromFasal || '-'}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+                            Sampai:
+                          </span>
+                          <span
+                            dir={resolveTextDirection(lastRevealedDisplay.toFasal)}
+                            className={`font-semibold text-amber-200 whitespace-pre-wrap ${
+                              getArabicTextProps(lastRevealedDisplay.toFasal, 'text-base leading-relaxed').className
+                            }`}
+                          >
+                            {lastRevealedDisplay.toFasal || '-'}
+                          </span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                        <span
-                          dir={resolveTextDirection(lastRevealedDisplay.toFasal)}
-                          className={`font-semibold text-amber-200 whitespace-pre-wrap ${
-                            getArabicTextProps(lastRevealedDisplay.toFasal, 'text-base leading-relaxed').className
-                          }`}
-                        >
-                          {lastRevealedDisplay.toFasal || '-'}
+                        <ArrowLeft className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/90">
+                            Dari:
+                          </span>
+                          <span
+                            dir={resolveTextDirection(lastRevealedDisplay.fromFasal)}
+                            className={`font-semibold text-white whitespace-pre-wrap ${
+                              getArabicTextProps(lastRevealedDisplay.fromFasal, 'text-base leading-relaxed').className
+                            }`}
+                          >
+                            {lastRevealedDisplay.fromFasal || '-'}
+                          </span>
                         </span>
                       </div>
                     </div>

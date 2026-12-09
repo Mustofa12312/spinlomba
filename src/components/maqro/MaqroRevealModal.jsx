@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpenCheck, CheckCircle2, FileText, User } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, CheckCircle2, FileText, User } from 'lucide-react';
 import Modal from '../ui/Modal.jsx';
 import Button from '../ui/Button.jsx';
 import Badge from '../ui/Badge.jsx';
@@ -69,27 +69,8 @@ export default function MaqroRevealModal({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-            <div className="p-4 rounded-2xl bg-white/10 border border-emerald-300/25">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">
-                Dari Fasal
-              </p>
-              <p
-                dir={resolveTextDirection(topic.fromFasal)}
-                className={`text-base sm:text-lg font-bold text-white leading-snug whitespace-pre-wrap ${
-                  getArabicTextProps(topic.fromFasal, 'text-xl sm:text-2xl leading-[1.9]').className
-                }`}
-              >
-                {topic.fromFasal || '(Belum diisi admin)'}
-              </p>
-            </div>
-
-            <div className="hidden md:flex items-center justify-center px-1">
-              <div className="w-9 h-9 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-amber-300">
-                <ArrowRight className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-400/15 border border-amber-300/40">
+            {/* Kiri di desktop (bawah di mobile): Sampai Fasal */}
+            <div className="order-3 md:order-1 p-4 rounded-2xl bg-amber-400/15 border border-amber-300/40">
               <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200 mb-1">
                 Sampai Fasal
               </p>
@@ -100,6 +81,28 @@ export default function MaqroRevealModal({
                 }`}
               >
                 {topic.toFasal || '(Belum diisi admin)'}
+              </p>
+            </div>
+
+            {/* Panah: menunjuk ke bawah di mobile, ke kiri (Dari -> Sampai) di desktop */}
+            <div className="order-2 flex items-center justify-center px-1">
+              <div className="w-9 h-9 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-amber-300">
+                <ArrowLeft className="w-5 h-5 -rotate-90 md:rotate-0" />
+              </div>
+            </div>
+
+            {/* Kanan di desktop (atas di mobile): Dari Fasal */}
+            <div className="order-1 md:order-3 p-4 rounded-2xl bg-white/10 border border-emerald-300/25">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200 mb-1">
+                Dari Fasal
+              </p>
+              <p
+                dir={resolveTextDirection(topic.fromFasal)}
+                className={`text-base sm:text-lg font-bold text-white leading-snug whitespace-pre-wrap ${
+                  getArabicTextProps(topic.fromFasal, 'text-xl sm:text-2xl leading-[1.9]').className
+                }`}
+              >
+                {topic.fromFasal || '(Belum diisi admin)'}
               </p>
             </div>
           </div>
